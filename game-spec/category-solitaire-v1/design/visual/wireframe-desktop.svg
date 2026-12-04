@@ -1,0 +1,27 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1440" height="900" viewBox="0 0 1440 900">
+  <rect width="1440" height="900" fill="#0F2A24"/>
+  <text x="376" y="30" fill="#B9D2CA" font-size="13">Score</text>
+  <text x="376" y="54" fill="#F4F1E8" font-size="20">0</text>
+  <rect x="1020" y="10" width="44" height="44" rx="8" fill="none" stroke="#F4F1E8"/>
+  <text x="1028" y="37" fill="#F4F1E8" font-size="12">cog</text>
+  <rect x="376" y="80" width="112" height="157" rx="8" fill="#2B3A8C"/>
+  <text x="396" y="162" fill="#E6E9FF" font-size="13">source</text>
+  <rect x="504" y="80" width="112" height="157" rx="8" fill="#FFFDF7"/>
+  <text x="530" y="162" fill="#1B1B1F" font-size="13">draft</text>
+  <text x="376" y="276" fill="#F2B531" font-size="13">counter above each slot</text>
+  <g fill="#1D4A40" stroke="#7FB3A5" stroke-dasharray="4 3">
+    <rect x="376" y="286" width="112" height="157" rx="8"/>
+    <rect x="504" y="286" width="112" height="157" rx="8"/>
+    <rect x="632" y="286" width="112" height="157" rx="8"/>
+    <rect x="760" y="286" width="112" height="157" rx="8"/>
+    <rect x="888" y="286" width="112" height="157" rx="8"/>
+  </g>
+  <g fill="#FFFDF7" stroke="#8A8577">
+    <rect x="376" y="480" width="112" height="157" rx="8"/>
+    <rect x="504" y="480" width="112" height="157" rx="8"/>
+    <rect x="632" y="480" width="112" height="157" rx="8"/>
+    <rect x="760" y="480" width="112" height="157" rx="8"/>
+    <rect x="888" y="480" width="112" height="157" rx="8"/>
+  </g>
+  <text x="376" y="470" fill="#B9D2CA" font-size="13">tableau: 5 columns, board 624 wide, centered</text>
+</svg>
