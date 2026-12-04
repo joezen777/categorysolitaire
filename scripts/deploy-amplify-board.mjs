@@ -3,6 +3,7 @@ import { existsSync, mkdirSync, rmSync, writeFileSync, readFileSync, cpSync } fr
 import { dirname, join, resolve } from 'node:path';
 import { spawnSync } from 'node:child_process';
 import { collectMetrics, createNullMetrics } from './collect-metrics.mjs';
+import { collectDeployHistory, renderDeployHistory, DEPLOY_HISTORY_CSS } from './qa-history.mjs';
 
 // Frozen experiment evidence is collected outside implementation checkouts.
 const experimentPath = new URL('../experiments/claude-cli-20261014/results.json', import.meta.url);
@@ -556,6 +557,7 @@ function renderDashboard(app, deployedBranches) {
           </div>
           ${branch.experiment ? renderExperimentEvidence(branch.experiment) : '<p class="experiment-evidence">Legacy collector: some quality and UX values are heuristics and are not directly comparable with the new experiment measurements.</p>'}
           ${statGroupsHtml}
+          ${renderDeployHistory(branch.deployHistory)}
           <section class="scouting-report">
             <div class="mascot-wrap">${branchConfig.logo}</div>
             <div class="report-copy">
@@ -584,7 +586,7 @@ function renderDashboard(app, deployedBranches) {
 <meta charset="UTF-8"/>
 <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
 <title>Category Solitaire - Branch Variants</title>
-<style>
+<style>${DEPLOY_HISTORY_CSS}
 .experiment-evidence{font-size:10px;line-height:1.5;padding:8px 0;overflow-wrap:anywhere}.experiment-evidence img{display:block;max-width:100%;height:auto;margin:8px auto;max-height:300px;object-fit:contain}.micro-meta span{overflow-wrap:anywhere}*{box-sizing:border-box;margin:0;padding:0}
 :root{--paper:#efe7cf;--navy:#092b47;--navy2:#061d31;--gold:#d6ad38;--gold2:#e7c85d;--ink:#120f0a;--cream:#f7e8b8;--rust:#b9482c;--shadow:#453014;--pixel-font:"Courier New",Courier,monospace;--pixel:var(--pixel-font);--header-text:#fff;--card-bg-claude:#f3df9e;--card-bg-codex:#d8c46b;--card-bg-cerebras:#dfbf6d;--card-bg-kiro:#e2b852;--condensed:Impact,"Arial Narrow",var(--pixel)}
 body{font-family:var(--pixel);background:radial-gradient(circle at 25% 8%,#fff8dc,transparent 28%),linear-gradient(180deg,#f4efd9,#e7dcc0);min-height:100vh;padding:20px 12px;color:var(--ink)}
@@ -673,6 +675,7 @@ async function main() {
     }
     let zipPath;
     let metrics = null;
+    let deployHistory = [];
 
     if (skipBuild) {
       zipPath = join(artifactDir, `${branch.deployBranch}.zip`);
@@ -697,11 +700,17 @@ async function main() {
         metrics = createNullMetrics();
       }
 
+      try {
+        deployHistory = collectDeployHistory(buildResult.worktreePath, branch.deployBranch);
+      } catch (historyError) {
+        console.warn(`[deploy] Deploy history failed for ${branch.label}: ${historyError.message}`);
+      }
+
       removeWorktree(buildResult.worktreePath);
     }
 
     const url = `https://${branch.deployBranch}-${config.subdomainPrefix}.${config.customDomain}/`;
-    deployedBranches.push({ ...branch, url, metrics });
+    deployedBranches.push({ ...branch, url, metrics, deployHistory });
 
     if (!skipAws) {
       ensureBranch(app.appId, branch.deployBranch, branch.deployBranch);
