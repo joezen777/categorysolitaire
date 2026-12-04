@@ -1,0 +1,518 @@
+[
+  {
+    "id": "c01",
+    "categoryTitle": "King",
+    "itemName": "King",
+    "isTitle": true
+  },
+  {
+    "id": "c02",
+    "categoryTitle": "King",
+    "itemName": "Scepter",
+    "isTitle": false
+  },
+  {
+    "id": "c03",
+    "categoryTitle": "King",
+    "itemName": "Orb",
+    "isTitle": false
+  },
+  {
+    "id": "c04",
+    "categoryTitle": "King",
+    "itemName": "Throne",
+    "isTitle": false
+  },
+  {
+    "id": "c05",
+    "categoryTitle": "Chimera",
+    "itemName": "Chimera",
+    "isTitle": true
+  },
+  {
+    "id": "c06",
+    "categoryTitle": "Chimera",
+    "itemName": "Goat",
+    "isTitle": false
+  },
+  {
+    "id": "c07",
+    "categoryTitle": "Chimera",
+    "itemName": "Lion",
+    "isTitle": false
+  },
+  {
+    "id": "c08",
+    "categoryTitle": "Chimera",
+    "itemName": "Snake",
+    "isTitle": false
+  },
+  {
+    "id": "c09",
+    "categoryTitle": "Ceramic",
+    "itemName": "Ceramic",
+    "isTitle": true
+  },
+  {
+    "id": "c10",
+    "categoryTitle": "Ceramic",
+    "itemName": "Vase",
+    "isTitle": false
+  },
+  {
+    "id": "c11",
+    "categoryTitle": "Ceramic",
+    "itemName": "Mug",
+    "isTitle": false
+  },
+  {
+    "id": "c12",
+    "categoryTitle": "Ceramic",
+    "itemName": "Plate",
+    "isTitle": false
+  },
+  {
+    "id": "c13",
+    "categoryTitle": "Ceramic",
+    "itemName": "Tile",
+    "isTitle": false
+  },
+  {
+    "id": "c14",
+    "categoryTitle": "Ceramic",
+    "itemName": "Bowl",
+    "isTitle": false
+  },
+  {
+    "id": "c15",
+    "categoryTitle": "Jupiter",
+    "itemName": "Jupiter",
+    "isTitle": true
+  },
+  {
+    "id": "c16",
+    "categoryTitle": "Jupiter",
+    "itemName": "Io",
+    "isTitle": false
+  },
+  {
+    "id": "c17",
+    "categoryTitle": "Jupiter",
+    "itemName": "Ganymedes",
+    "isTitle": false
+  },
+  {
+    "id": "c18",
+    "categoryTitle": "Jupiter",
+    "itemName": "Callisto",
+    "isTitle": false
+  },
+  {
+    "id": "c19",
+    "categoryTitle": "Jupiter",
+    "itemName": "Europa",
+    "isTitle": false
+  },
+  {
+    "id": "c20",
+    "categoryTitle": "Think",
+    "itemName": "Think",
+    "isTitle": true
+  },
+  {
+    "id": "c21",
+    "categoryTitle": "Think",
+    "itemName": "Consider",
+    "isTitle": false
+  },
+  {
+    "id": "c22",
+    "categoryTitle": "Think",
+    "itemName": "Suppose",
+    "isTitle": false
+  },
+  {
+    "id": "c23",
+    "categoryTitle": "Think",
+    "itemName": "Imagine",
+    "isTitle": false
+  },
+  {
+    "id": "c24",
+    "categoryTitle": "Think",
+    "itemName": "Ponder",
+    "isTitle": false
+  },
+  {
+    "id": "c25",
+    "categoryTitle": "Think",
+    "itemName": "Suggestion",
+    "isTitle": false
+  },
+  {
+    "id": "c26",
+    "categoryTitle": "Smell",
+    "itemName": "Smell",
+    "isTitle": true
+  },
+  {
+    "id": "c27",
+    "categoryTitle": "Smell",
+    "itemName": "Nose",
+    "isTitle": false
+  },
+  {
+    "id": "c28",
+    "categoryTitle": "Smell",
+    "itemName": "Odor",
+    "isTitle": false
+  },
+  {
+    "id": "c29",
+    "categoryTitle": "Smell",
+    "itemName": "Perfume",
+    "isTitle": false
+  },
+  {
+    "id": "c30",
+    "categoryTitle": "Smell",
+    "itemName": "Bouquet",
+    "isTitle": false
+  },
+  {
+    "id": "c31",
+    "categoryTitle": "Smell",
+    "itemName": "Aroma",
+    "isTitle": false
+  },
+  {
+    "id": "c32",
+    "categoryTitle": "Smell",
+    "itemName": "Scent",
+    "isTitle": false
+  },
+  {
+    "id": "c33",
+    "categoryTitle": "Winds",
+    "itemName": "Winds",
+    "isTitle": true
+  },
+  {
+    "id": "c34",
+    "categoryTitle": "Winds",
+    "itemName": "Vendavel",
+    "isTitle": false
+  },
+  {
+    "id": "c35",
+    "categoryTitle": "Winds",
+    "itemName": "Mistral",
+    "isTitle": false
+  },
+  {
+    "id": "c36",
+    "categoryTitle": "Winds",
+    "itemName": "Bora",
+    "isTitle": false
+  },
+  {
+    "id": "c37",
+    "categoryTitle": "Winds",
+    "itemName": "Breeze",
+    "isTitle": false
+  },
+  {
+    "id": "c38",
+    "categoryTitle": "Winds",
+    "itemName": "Piteraq",
+    "isTitle": false
+  },
+  {
+    "id": "c39",
+    "categoryTitle": "Winds",
+    "itemName": "Chinook",
+    "isTitle": false
+  },
+  {
+    "id": "c40",
+    "categoryTitle": "Winds",
+    "itemName": "Zephyr",
+    "isTitle": false
+  },
+  {
+    "id": "c41",
+    "categoryTitle": "Winds",
+    "itemName": "Sirocco",
+    "isTitle": false
+  },
+  {
+    "id": "c42",
+    "categoryTitle": "Refuge",
+    "itemName": "Refuge",
+    "isTitle": true
+  },
+  {
+    "id": "c43",
+    "categoryTitle": "Refuge",
+    "itemName": "Den",
+    "isTitle": false
+  },
+  {
+    "id": "c44",
+    "categoryTitle": "Refuge",
+    "itemName": "Hideout",
+    "isTitle": false
+  },
+  {
+    "id": "c45",
+    "categoryTitle": "Refuge",
+    "itemName": "Hideaway",
+    "isTitle": false
+  },
+  {
+    "id": "c46",
+    "categoryTitle": "Refuge",
+    "itemName": "Safety",
+    "isTitle": false
+  },
+  {
+    "id": "c47",
+    "categoryTitle": "Refuge",
+    "itemName": "Lair",
+    "isTitle": false
+  },
+  {
+    "id": "c48",
+    "categoryTitle": "Refuge",
+    "itemName": "Security",
+    "isTitle": false
+  },
+  {
+    "id": "c49",
+    "categoryTitle": "Refuge",
+    "itemName": "Shelter",
+    "isTitle": false
+  },
+  {
+    "id": "c50",
+    "categoryTitle": "Beds",
+    "itemName": "Beds",
+    "isTitle": true
+  },
+  {
+    "id": "c51",
+    "categoryTitle": "Beds",
+    "itemName": "Bunk",
+    "isTitle": false
+  },
+  {
+    "id": "c52",
+    "categoryTitle": "Beds",
+    "itemName": "Crib",
+    "isTitle": false
+  },
+  {
+    "id": "c53",
+    "categoryTitle": "Beds",
+    "itemName": "Cradle",
+    "isTitle": false
+  },
+  {
+    "id": "c54",
+    "categoryTitle": "Beds",
+    "itemName": "Berth",
+    "isTitle": false
+  },
+  {
+    "id": "c55",
+    "categoryTitle": "Beds",
+    "itemName": "Sofa bed",
+    "isTitle": false
+  },
+  {
+    "id": "c56",
+    "categoryTitle": "Beds",
+    "itemName": "Futon",
+    "isTitle": false
+  },
+  {
+    "id": "c57",
+    "categoryTitle": "Beds",
+    "itemName": "Cot",
+    "isTitle": false
+  },
+  {
+    "id": "c58",
+    "categoryTitle": "Beds",
+    "itemName": "Hammock",
+    "isTitle": false
+  },
+  {
+    "id": "c59",
+    "categoryTitle": "Wine",
+    "itemName": "Wine",
+    "isTitle": true
+  },
+  {
+    "id": "c60",
+    "categoryTitle": "Wine",
+    "itemName": "Riesling",
+    "isTitle": false
+  },
+  {
+    "id": "c61",
+    "categoryTitle": "Wine",
+    "itemName": "Prosecco",
+    "isTitle": false
+  },
+  {
+    "id": "c62",
+    "categoryTitle": "Wine",
+    "itemName": "Merlot",
+    "isTitle": false
+  },
+  {
+    "id": "c63",
+    "categoryTitle": "Wine",
+    "itemName": "Cabernet",
+    "isTitle": false
+  },
+  {
+    "id": "c64",
+    "categoryTitle": "Wine",
+    "itemName": "Rose",
+    "isTitle": false
+  },
+  {
+    "id": "c65",
+    "categoryTitle": "Wine",
+    "itemName": "Cava",
+    "isTitle": false
+  },
+  {
+    "id": "c66",
+    "categoryTitle": "Neck",
+    "itemName": "Neck",
+    "isTitle": true
+  },
+  {
+    "id": "c67",
+    "categoryTitle": "Neck",
+    "itemName": "Bowtie",
+    "isTitle": false
+  },
+  {
+    "id": "c68",
+    "categoryTitle": "Neck",
+    "itemName": "Dress Shirt",
+    "isTitle": false
+  },
+  {
+    "id": "c69",
+    "categoryTitle": "Neck",
+    "itemName": "Scarf",
+    "isTitle": false
+  },
+  {
+    "id": "c70",
+    "categoryTitle": "Neck",
+    "itemName": "Tie",
+    "isTitle": false
+  },
+  {
+    "id": "c71",
+    "categoryTitle": "Pirate",
+    "itemName": "Pirate",
+    "isTitle": true
+  },
+  {
+    "id": "c72",
+    "categoryTitle": "Pirate",
+    "itemName": "Rum",
+    "isTitle": false
+  },
+  {
+    "id": "c73",
+    "categoryTitle": "Pirate",
+    "itemName": "Pegleg",
+    "isTitle": false
+  },
+  {
+    "id": "c74",
+    "categoryTitle": "Pirate",
+    "itemName": "Treasure",
+    "isTitle": false
+  },
+  {
+    "id": "c75",
+    "categoryTitle": "Pirate",
+    "itemName": "Cannon",
+    "isTitle": false
+  },
+  {
+    "id": "c76",
+    "categoryTitle": "Pirate",
+    "itemName": "Cutlass",
+    "isTitle": false
+  },
+  {
+    "id": "c77",
+    "categoryTitle": "Pirate",
+    "itemName": "Parrot",
+    "isTitle": false
+  },
+  {
+    "id": "c78",
+    "categoryTitle": "Aviation",
+    "itemName": "Aviation",
+    "isTitle": true
+  },
+  {
+    "id": "c79",
+    "categoryTitle": "Aviation",
+    "itemName": "Jet",
+    "isTitle": false
+  },
+  {
+    "id": "c80",
+    "categoryTitle": "Aviation",
+    "itemName": "Runway",
+    "isTitle": false
+  },
+  {
+    "id": "c81",
+    "categoryTitle": "Aviation",
+    "itemName": "Flight",
+    "isTitle": false
+  },
+  {
+    "id": "c82",
+    "categoryTitle": "Aviation",
+    "itemName": "Airport",
+    "isTitle": false
+  },
+  {
+    "id": "c83",
+    "categoryTitle": "Aviation",
+    "itemName": "Pilot",
+    "isTitle": false
+  },
+  {
+    "id": "c84",
+    "categoryTitle": "Aviation",
+    "itemName": "Fuselage",
+    "isTitle": false
+  },
+  {
+    "id": "c85",
+    "categoryTitle": "Aviation",
+    "itemName": "Airline",
+    "isTitle": false
+  },
+  {
+    "id": "c86",
+    "categoryTitle": "Aviation",
+    "itemName": "Airship",
+    "isTitle": false
+  }
+]
