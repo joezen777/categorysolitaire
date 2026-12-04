@@ -24,6 +24,8 @@ const config = {
     { sourceRef: 'origin/cerebras.vibe', deployBranch: 'cerebras-vibe', label: 'Cerebras Vibe' },
     { sourceRef: 'origin/develop.kiro.vibe', deployBranch: 'develop-kiro-vibe', label: 'Develop Kiro Vibe' },
     { sourceRef: 'origin/gemini.antigravity.vibe', deployBranch: 'gemini-vibe', label: 'Gemini Vibe' },
+    // Kiro Crew multi-agent run. App lives in app/ and may not exist yet: optional branches are skipped (not fatal) until they build.
+    { sourceRef: 'origin/kirocrew.auto.spec', deployBranch: 'kirocrew-auto-spec', label: 'Kiro Crew Auto Spec', buildDir: 'app', optional: true },
   ],
 };
 
@@ -368,8 +370,13 @@ function runBranchBuild(worktree, measured = false) {
 function buildBranch(branch) {
   const worktree = addWorktree(branch.sourceRef, branch.deployBranch);
   console.log(`Building ${branch.sourceRef}`);
-  runBranchBuild(worktree, Boolean(branch.experiment));
-  const distDir = join(worktree, 'dist');
+  const buildRoot = branch.buildDir ? join(worktree, branch.buildDir) : worktree;
+  if (!existsSync(join(buildRoot, 'package.json'))) {
+    removeWorktree(worktree);
+    throw new Error(`${branch.sourceRef} has no ${branch.buildDir || '.'}/package.json to build`);
+  }
+  runBranchBuild(buildRoot, Boolean(branch.experiment));
+  const distDir = join(buildRoot, 'dist');
   if (!existsSync(join(distDir, 'index.html'))) {
     removeWorktree(worktree);
     throw new Error(`${branch.sourceRef} did not produce dist/index.html`);
@@ -652,10 +659,15 @@ async function main() {
   ensureDir(worktreeDir);
   cleanDir(artifactDir);
 
-  const metadata = config.branches.map((branch) => ({
-    ...branch,
-    ...getBranchMeta(branch.sourceRef),
-  }));
+  const metadata = config.branches.flatMap((branch) => {
+    try {
+      return [{ ...branch, ...getBranchMeta(branch.sourceRef) }];
+    } catch (error) {
+      if (!branch.optional) throw error;
+      console.warn(`[deploy] Skipping optional branch ${branch.label}: ref ${branch.sourceRef} not found`);
+      return [];
+    }
+  });
 
   if (skipAws) {
     console.log('Skipping AWS deployment because --skip-aws was provided.');
@@ -679,7 +691,14 @@ async function main() {
       // When --skip-build is active, skip metrics collection entirely
       metrics = createNullMetrics();
     } else {
-      const buildResult = buildBranch(branch);
+      let buildResult;
+      try {
+        buildResult = buildBranch(branch);
+      } catch (error) {
+        if (!branch.optional) throw error;
+        console.warn(`[deploy] Skipping optional branch ${branch.label}: ${error.message.split('\n')[0]}`);
+        continue;
+      }
       zipPath = buildResult.zipPath;
 
       // Collect metrics after build, before worktree removal.
