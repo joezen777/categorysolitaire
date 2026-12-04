@@ -139,7 +139,11 @@ try {
   const phone = await inventory(browser, 'phone', { width: 390, height: 844 });
   const desktop = await inventory(browser, 'desktop', { width: 1440, height: 900 });
   const checks = await runChecks(browser);
-  report = { branch, sha, appUrl, dashboardUrl, generatedAt: new Date().toISOString(), card, phone, desktop, checks };
+  // summary feeds the main-branch baseball card history. null = not measured (shown as a dash).
+  // The QA agent fills bug counts and wins; until then they stay null.
+  const passed = checks.defined && checks.results.length ? phone.loaded && desktop.loaded && checks.results.every(c => c.pass) : null;
+  const summary = { passed, cosmeticBugs: null, logicBugs: null, uiBugs: null, wins: null };
+  report = { branch, sha, appUrl, dashboardUrl, generatedAt: new Date().toISOString(), card, phone, desktop, checks, summary };
 } finally {
   await browser.close();
 }
