@@ -1,4 +1,0 @@
-{
-  "_doc": "Operator-defined post-deploy checks. Each: { id, viewport: phone|desktop, text?, selector? }. Empty until defined with the QA agent.",
-  "checks": []
-}

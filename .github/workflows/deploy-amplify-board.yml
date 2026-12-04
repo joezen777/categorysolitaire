@@ -56,14 +56,22 @@ jobs:
         with:
           node-version: 24
 
-      - name: Install dependencies
+      # The QA player lives on main. Always run main's copy, never the branch's.
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+          path: .qa-player
+
+      - name: Install QA player dependencies
+        working-directory: .qa-player
         run: npm ci
 
       - name: Install Playwright browser
+        working-directory: .qa-player
         run: npx playwright install --with-deps chromium
 
       - name: Run post-deploy QA report
-        run: node scripts/qa/deploy-report.mjs --branch "$BRANCH" --sha "$GITHUB_SHA"
+        run: node .qa-player/scripts/qa/deploy-report.mjs --branch "$BRANCH" --sha "$GITHUB_SHA" --checks .qa-player/qa/deploy-checks.json
         env:
           BRANCH: ${{ github.ref_name }}
 
