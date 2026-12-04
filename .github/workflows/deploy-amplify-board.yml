@@ -39,3 +39,49 @@ jobs:
         env:
           AWS_REGION: ${{ secrets.AWS_REGION }}
 
+
+  qa-report:
+    needs: deploy
+    if: github.ref_name == 'kirocrew.auto.spec'
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.ref_name }}
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Install Playwright browser
+        run: npx playwright install --with-deps chromium
+
+      - name: Run post-deploy QA report
+        run: node scripts/qa/deploy-report.mjs --branch "$BRANCH" --sha "$GITHUB_SHA"
+        env:
+          BRANCH: ${{ github.ref_name }}
+
+      - name: Upload QA report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: qa-report-${{ github.sha }}
+          path: docs/qa-runs/
+
+      - name: Commit QA report to this branch
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add docs/qa-runs
+          git diff --cached --quiet && exit 0
+          git commit -m "[tokens-est:0] [kind:qa] post-deploy QA report for ${GITHUB_SHA::7} [skip ci]"
+          git pull --rebase origin "$BRANCH"
+          git push origin "$BRANCH"
+        env:
+          BRANCH: ${{ github.ref_name }}
