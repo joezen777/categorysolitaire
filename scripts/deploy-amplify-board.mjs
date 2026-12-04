@@ -25,8 +25,6 @@ const config = {
     { sourceRef: 'origin/cerebras.vibe', deployBranch: 'cerebras-vibe', label: 'Cerebras Vibe' },
     { sourceRef: 'origin/develop.kiro.vibe', deployBranch: 'develop-kiro-vibe', label: 'Develop Kiro Vibe' },
     { sourceRef: 'origin/gemini.antigravity.vibe', deployBranch: 'gemini-vibe', label: 'Gemini Vibe' },
-    // Kiro Crew multi-agent run. App lives in app/ and may not exist yet: optional branches are skipped (not fatal) until they build.
-    { sourceRef: 'origin/kirocrew.auto.spec', deployBranch: 'kirocrew-auto-spec', label: 'Kiro Crew Auto Spec', buildDir: 'app', optional: true },
   ],
 };
 
