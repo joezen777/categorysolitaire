@@ -6,6 +6,8 @@
 
 [Click for Online Demo](https://solitaire.cardbrdbx.com/)
 
+Board cards and their stats come from `scripts/deploy-amplify-board.mjs`. Every card shows git process stats (commits, `[tokens-est:N]` sums, `[kind:x]` counts, commit time span) and a phone and desktop screenshot. Screenshots are standard: `npm run screenshots` captures every live card site into `screenshots/cards/<deployBranch>/{phone,desktop}.png` (commit them). The deploy workflow also captures fresh ones (non-fatal) and warns when a card has none. Frozen cards (for example [Kiro Crew Auto Spec](experiments/kirocrew-auto-spec/results.json)) stay on the board from a results file and are never rebuilt; `npm run measure:frozen -- --ref <sha> [--app-dir app] [--base <sha>] [--coverage]` collects their stats once.
+
 # Visual QA Agent
 
 **Status: an independent ten-game evaluator is implemented and live-tested; full benchmark calibration remains incomplete.** See [expanded calibration and reviewed live wins](qa/results/2026-10-14-calibration.md), the [resume checkpoint](qa/RESUME.md), and the [runnable harness guide](qa/README.md) for local vision, visible-DOM observation, AWS AgentCore, reports, and limitations. The older learning agent's self-reported wins are not independent proof of game correctness. The full acceptance target remains specified here:

@@ -507,8 +507,10 @@ async function collectTsErrors(worktreePath, signal) {
   const tsconfigPath = join(worktreePath, 'tsconfig.json');
   if (!existsSync(tsconfigPath)) return 0;
 
+  // Project-reference setups (tsc -b) keep the real config in tsconfig.app.json.
+  const project = existsSync(join(worktreePath, 'tsconfig.app.json')) ? ' -p tsconfig.app.json' : '';
   const stdout = await execShell(
-    'npx tsc --noEmit --strict 2>&1 | grep -c "error TS" || true',
+    `npx tsc${project} --noEmit --strict 2>&1 | grep -c "error TS" || true`,
     worktreePath,
     signal,
   );
@@ -541,18 +543,23 @@ async function collectUnusedExports(worktreePath, signal) {
   return Math.max(0, exports - imports);
 }
 
-/** @param {string} worktreePath @param {AbortSignal} signal */
-async function collectCommits(worktreePath, signal) {
-  const stdout = await execShell('git log --oneline | wc -l', worktreePath, signal);
+/** Git range for process metrics: `base..HEAD` when a base is known, else all of HEAD. */
+function gitRange(ctx) {
+  return ctx.processBase ? `${ctx.processBase}..HEAD` : 'HEAD';
+}
+
+/** @param {{repoPath: string, processBase?: string}} ctx @param {AbortSignal} signal */
+async function collectCommits(ctx, signal) {
+  const stdout = await execShell(`git log --oneline ${gitRange(ctx)} | wc -l`, ctx.repoPath, signal);
   const count = parseInt(stdout.trim(), 10);
   return isNaN(count) ? null : count;
 }
 
-/** @param {string} worktreePath @param {AbortSignal} signal */
-async function collectChurn(worktreePath, signal) {
+/** @param {{repoPath: string, processBase?: string}} ctx @param {AbortSignal} signal */
+async function collectChurn(ctx, signal) {
   const stdout = await execShell(
-    `git log --pretty=format: --numstat | awk '{s+=$1+$2}END{print s}'`,
-    worktreePath,
+    `git log --pretty=format: --numstat ${gitRange(ctx)} | awk '{s+=$1+$2}END{print s}'`,
+    ctx.repoPath,
     signal,
   );
 
@@ -560,19 +567,25 @@ async function collectChurn(worktreePath, signal) {
   return isNaN(value) ? null : value;
 }
 
+/** True when the app has any test files (outside node_modules). */
+function hasTestFiles(dir) {
+  return getSourceFiles(join(dir, 'src')).some(file => /\.(test|spec)\.[jt]sx?$/.test(file))
+    || existsSync(join(dir, 'tests')) || existsSync(join(dir, '__tests__'));
+}
+
 /** @param {string} worktreePath @param {AbortSignal} signal */
 async function collectCoverage(worktreePath, signal) {
   const coveragePath = join(worktreePath, 'coverage', 'coverage-summary.json');
   if (!existsSync(coveragePath)) {
-    // No coverage report means tests weren't run or don't exist — report 0%
-    return 0;
+    // No tests at all is an honest 0%. Tests without a coverage report are unmeasured (null).
+    return hasTestFiles(worktreePath) ? null : 0;
   }
 
   const content = readFileSync(coveragePath, 'utf-8');
   const json = JSON.parse(content);
 
   const pct = json?.total?.lines?.pct;
-  if (pct == null || isNaN(pct)) return 0;
+  if (pct == null || isNaN(pct)) return null;
   return pct;
 }
 
@@ -683,8 +696,8 @@ const METRIC_COLLECTORS = [
   { key: 'securityIssues', name: 'Security Issues', fn: collectSecurityIssues },
   { key: 'tsErrors', name: 'TS Errors', fn: collectTsErrors },
   { key: 'unusedExports', name: 'Unused Exports', fn: collectUnusedExports },
-  { key: 'commits', name: 'Commits', fn: collectCommits },
-  { key: 'churn', name: 'Churn', fn: collectChurn },
+  { key: 'commits', name: 'Commits', fn: collectCommits, git: true },
+  { key: 'churn', name: 'Churn', fn: collectChurn, git: true },
   { key: 'coverage', name: 'Coverage', fn: collectCoverage },
   { key: 'lighthouseA11y', name: 'Lighthouse A11y', fn: collectLighthouseA11y },
   { key: 'depCount', name: 'Dep Count', fn: collectDepCount },
@@ -697,8 +710,12 @@ const METRIC_COLLECTORS = [
  * Metrics are gathered sequentially with per-metric 30s timeouts and a global
  * 120s circuit breaker. Any metric that fails or times out records null.
  *
+ * File metrics (src/, dist/, package.json, tsconfig, coverage/) are read from the branch's app
+ * directory: `branchMeta.buildDir` (e.g. `app`) inside the worktree, or the worktree root.
+ * Git metrics run in the worktree; `branchMeta.processBase` limits them to `base..HEAD`.
+ *
  * @param {string} worktreePath - Absolute path to the branch worktree
- * @param {{ sourceRef: string, deployBranch: string, label: string }} branchMeta - Branch metadata
+ * @param {{ sourceRef: string, deployBranch: string, label: string, buildDir?: string, processBase?: string }} branchMeta - Branch metadata
  * @returns {Promise<MetricsResult>}
  */
 export async function collectMetrics(worktreePath, branchMeta) {
@@ -708,7 +725,13 @@ export async function collectMetrics(worktreePath, branchMeta) {
     throw new Error(`Worktree path does not exist: ${resolvedPath}`);
   }
 
-  console.log(`[collect-metrics] Starting collection for ${branchMeta.label} at ${resolvedPath}`);
+  const appPath = branchMeta.buildDir ? join(resolvedPath, branchMeta.buildDir) : resolvedPath;
+  if (!existsSync(appPath)) {
+    throw new Error(`App directory does not exist: ${appPath}`);
+  }
+  const gitCtx = { repoPath: resolvedPath, processBase: branchMeta.processBase };
+
+  console.log(`[collect-metrics] Starting collection for ${branchMeta.label} at ${appPath}`);
 
   const result = createNullMetrics();
 
@@ -731,7 +754,7 @@ export async function collectMetrics(worktreePath, branchMeta) {
 
       const value = await runWithTimeout(
         collector.name,
-        (signal) => collector.fn(resolvedPath, signal),
+        (signal) => collector.fn(collector.git ? gitCtx : appPath, signal),
         globalSignal,
       );
 

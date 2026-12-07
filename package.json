@@ -17,7 +17,9 @@
     "qa:calibrate:vision": "node scripts/qa-calibrate-vision.mjs",
     "qa:fixture": "node scripts/qa/fixture-server.mjs",
     "qa:replay": "node scripts/qa-replay.mjs",
-    "qa:deploy-report": "node scripts/qa/deploy-report.mjs"
+    "qa:deploy-report": "node scripts/qa/deploy-report.mjs",
+    "screenshots": "node scripts/capture-screenshots.mjs",
+    "measure:frozen": "node scripts/measure-frozen-card.mjs"
   },
   "devDependencies": {
     "fast-check": "^4.1.1",

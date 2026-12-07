@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { renderDashboard, mergeDomainSettings } from '../scripts/deploy-amplify-board.mjs';
+import { renderDashboard, mergeDomainSettings, parseProcessLog, renderProcessStats } from '../scripts/deploy-amplify-board.mjs';
 import { createNullMetrics } from '../scripts/collect-metrics.mjs';
 const experiment = {
   branch: 'claude.cli.opus-5-5.spec', modelLabel: 'Opus 5.5', method: 'Spec',
@@ -40,4 +40,33 @@ it('preserves unrelated domain mappings when adding experiments', () => {
     {prefix: 'solitaire', branchName: 'dashboard'},
     {prefix: 'claude-cli-opus-5-5-spec-solitaire', branchName: 'claude-cli-opus-5-5-spec'},
   ]);
+});
+
+describe('frozen cards and process stats', () => {
+  it('keeps a frozen card with its live url, mascot and notes', () => {
+    const html = render({ frozen: true, ide: 'Kiro Crew (multi-agent)', mascot: 'kiro', runNote: 'crew pipeline',
+      timeNote: 'Wall N/A: start not recorded', tokensNote: 'Estimate, lower bound', liveUrl: 'https://frozen.example.test/' });
+    for (const text of ['Kiro Crew (multi-agent)', 'kiro-mascot', 'crew pipeline', 'Wall N/A: start not recorded',
+      'Estimate, lower bound', 'OPEN APP', 'Process (git): N/A']) expect(html).toContain(text);
+  });
+  it('marks post-hoc values and explains remaining N/A', () => {
+    const html = render({ postHocMetrics: { sloc: 1234 }, postHocNote: 'post-hoc note',
+      naReasons: { tsErrors: 'JavaScript project' } });
+    expect(html).toContain('1234*');
+    expect(html).toContain('* post-hoc note');
+    expect(html).toContain('TypeScript Errors — JavaScript project');
+  });
+  it('sums [tokens-est] tags and counts kinds from git subjects', () => {
+    const stats = parseProcessLog([
+      '2026-12-04T21:29:29Z|[tokens-est:12000] [kind:docs] architecture',
+      '2026-12-04T21:35:47Z|A: feat: build app [crew:implementer]',
+      '2026-12-04T21:36:45Z|[tokens-est:20000] [kind:docs] review',
+      '',
+    ]);
+    expect(stats).toMatchObject({ commits: 3, taggedCommits: 2, tokensEst: 32000, kinds: { docs: 2, feat: 1 } });
+    expect(renderProcessStats({ ...stats, base: 'abc1234', baseTime: '2026-12-04T21:00:00Z' }))
+      .toContain('Tokens (commit tags, author estimates): 32,000 over 2/3 commits');
+    expect(renderProcessStats({ ...parseProcessLog(['2026-06-16T08:10:46Z|first draft']), base: 'd6a0d1e', baseTime: '2026-06-16T04:04:28Z' }, true))
+      .toContain('commits predate the [tokens-est:N] convention');
+  });
 });

@@ -8,6 +8,10 @@ import { collectDeployHistory, renderDeployHistory, DEPLOY_HISTORY_CSS } from '.
 // Frozen experiment evidence is collected outside implementation checkouts.
 const experimentPath = new URL('../experiments/claude-cli-20261014/results.json', import.meta.url);
 const experimentResults = existsSync(experimentPath) ? JSON.parse(readFileSync(experimentPath, 'utf8')) : [];
+// Frozen cards: sites that stay live and stay on the board, but CI no longer builds or deploys them.
+// Their stats were collected once (scripts/measure-frozen-card.mjs) and are kept in results.json.
+const frozenPath = new URL('../experiments/kirocrew-auto-spec/results.json', import.meta.url);
+const frozenResults = existsSync(frozenPath) ? JSON.parse(readFileSync(frozenPath, 'utf8')) : [];
 
 const config = {
   appName: process.env.AMPLIFY_APP_NAME || 'categorysolitaire-vibe-board',
@@ -25,6 +29,10 @@ const config = {
     { sourceRef: 'origin/cerebras.vibe', deployBranch: 'cerebras-vibe', label: 'Cerebras Vibe' },
     { sourceRef: 'origin/develop.kiro.vibe', deployBranch: 'develop-kiro-vibe', label: 'Develop Kiro Vibe' },
     { sourceRef: 'origin/gemini.antigravity.vibe', deployBranch: 'gemini-vibe', label: 'Gemini Vibe' },
+    ...frozenResults.map(result => ({
+      sourceRef: result.resultSha, deployBranch: result.deployBranch || result.branch.replaceAll('.', '-'),
+      label: result.label || `${result.modelLabel} ${result.method}`, experiment: result, frozen: true,
+    })),
   ],
 };
 
@@ -36,6 +44,12 @@ const scriptPath = process.argv[1] ? resolve(process.argv[1]) : '';
 const scriptArgs = process.argv.slice(2);
 const skipAws = scriptArgs.includes('--skip-aws');
 const skipBuild = scriptArgs.includes('--skip-build');
+const captureScreenshots = scriptArgs.includes('--capture-screenshots');
+// Standard card screenshots: committed under screenshots/cards/<deployBranch>/{phone,desktop}.png.
+// A deploy run may capture fresh ones into the (gitignored) .amplify-screenshots/, which win.
+const committedShotsDir = join(rootDir, 'screenshots', 'cards');
+const freshShotsDir = join(rootDir, '.amplify-screenshots');
+const SHOT_VIEWS = ['phone', 'desktop'];
 
 function run(command, args, options = {}) {
   const result = spawnSync(command, args, {
@@ -82,6 +96,75 @@ function getBranchMeta(sourceRef) {
     commit: getGitOutput(['rev-parse', '--short=12', sourceRef]),
     message: getGitOutput(['log', '-1', '--format=%s', sourceRef]),
   };
+}
+
+/** Live URL of a card's site on the custom domain. */
+function cardUrl(branch) {
+  return branch.experiment?.liveUrl || `https://${branch.deployBranch}-${config.subdomainPrefix}.${config.customDomain}/`;
+}
+
+/** Every card that has a site to screenshot: [{ deployBranch, label, url }]. */
+export function listCardTargets() {
+  return config.branches
+    .filter(branch => !(branch.experiment && branch.experiment.deployable === false))
+    .map(branch => ({ deployBranch: branch.deployBranch, label: branch.label, url: cardUrl(branch) }));
+}
+
+/**
+ * Process stats from git for base..sourceRef: commit count, the sum of [tokens-est:N] tags
+ * (author estimates), [kind:x] counts and first/last commit times. Null if git cannot answer.
+ */
+export function parseProcessLog(lines) {
+  const commits = lines.filter(Boolean).map(line => {
+    const [time, ...rest] = line.split('|');
+    const subject = rest.join('|');
+    const tokens = subject.match(/\[tokens-est:(\d+)\]/);
+    const kind = subject.match(/\[kind:([\w-]+)\]/) || subject.match(/^[AVS]: (\w+):/);
+    return { time, tokens: tokens ? Number(tokens[1]) : null, kind: kind ? kind[1] : null };
+  });
+  const tagged = commits.filter(c => c.tokens !== null);
+  const kinds = {};
+  for (const c of commits) if (c.kind) kinds[c.kind] = (kinds[c.kind] || 0) + 1;
+  const times = commits.map(c => Date.parse(c.time)).filter(Number.isFinite).sort((a, b) => a - b);
+  return {
+    commits: commits.length,
+    taggedCommits: tagged.length,
+    tokensEst: tagged.length ? tagged.reduce((sum, c) => sum + c.tokens, 0) : null,
+    kinds,
+    first: times.length ? new Date(times[0]).toISOString() : null,
+    last: times.length ? new Date(times[times.length - 1]).toISOString() : null,
+  };
+}
+
+function collectProcessStats(branch) {
+  try {
+    const base = branch.experiment?.preparedSha
+      || getGitOutput(['merge-base', branch.sourceRef, 'origin/main']);
+    const lines = getGitOutput(['log', '--no-merges', '--format=%aI|%s', `${base}..${branch.sourceRef}`]).split('\n');
+    const stats = parseProcessLog(lines);
+    stats.base = base.slice(0, 7);
+    stats.baseTime = getGitOutput(['log', '-1', '--format=%aI', base]);
+    return stats;
+  } catch (error) {
+    console.warn(`[deploy] Process stats unavailable for ${branch.label}: ${error.message.split('\n')[0]}`);
+    return null;
+  }
+}
+
+/** Screenshot paths for a card, relative to the dashboard root; warns loudly when missing. */
+function resolveCardShots(deployBranch, dashboardDir) {
+  const shots = {};
+  for (const view of SHOT_VIEWS) {
+    const source = [freshShotsDir, committedShotsDir].map(dir => join(dir, deployBranch, `${view}.png`)).find(existsSync);
+    if (!source) continue;
+    const relative = `screenshots/cards/${deployBranch}/${view}.png`;
+    if (dashboardDir) {
+      mkdirSync(join(dashboardDir, 'screenshots', 'cards', deployBranch), { recursive: true });
+      cpSync(source, join(dashboardDir, relative));
+    }
+    shots[view] = relative;
+  }
+  return shots;
 }
 
 function ensureCleanWorkingTree() {
@@ -429,6 +512,8 @@ const STAT_GROUPS = {
   ],
 };
 
+const STAT_LABELS = Object.fromEntries(Object.values(STAT_GROUPS).flat().map(stat => [stat.key, stat.abbr]));
+
 // Two-tone mascot SVG logos (inline, 1980s card-back style)
 const CLAUDE_SVG = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 96 96" class="card-logo mascot claude-mascot" aria-hidden="true"><path fill="#0b2c48" d="M23 30h50l8 12v30L68 84H28L15 72V42z"/><path fill="#d8b64b" d="M28 26h40l9 12H19zM30 42h36v30H30z"/><path fill="#0b2c48" d="M36 50h8v8h-8zM54 50h8v8h-8zM40 66h18v4H40zM56 35h18v5H56z"/><circle cx="72" cy="52" r="10" fill="none" stroke="#0b2c48" stroke-width="5"/><path fill="#0b2c48" d="M72 50h15v4H72zM24 20h18v6H24z"/></svg>`;
 
@@ -479,14 +564,14 @@ function formatMetric(value) {
 /**
  * Renders the stat groups for a card as compact four-square score boxes.
  */
-function renderStatGroups(metrics, cardIndex) {
+function renderStatGroups(metrics, cardIndex, markedKeys = new Set()) {
   return `<div class="stat-grid">${Object.entries(STAT_GROUPS).map(([groupName, stats]) => {
     const rows = stats.map(stat => {
       const value = metrics ? metrics[stat.key] : null;
       const tipId = `tip-${cardIndex}-${stat.key}`;
       return `<div class="stat-row">
         <span class="stat-abbr" data-tip="${tipId}" tabindex="0" aria-describedby="${tipId}">${htmlEscape(stat.abbr)}<span class="leader-line" aria-hidden="true"></span><div id="${tipId}" role="tooltip" class="stat-tooltip" aria-hidden="true"><strong>${htmlEscape(stat.label)}</strong><span>${htmlEscape(stat.desc)}</span></div></span>
-        <span class="stat-value">${formatMetric(value)}</span>
+        <span class="stat-value">${formatMetric(value)}${markedKeys.has(stat.key) && value !== null && value !== undefined ? '*' : ''}</span>
       </div>`;
     }).join('');
     return `<section class="stat-box"><div class="stat-head"><strong>${htmlEscape(groupName)}</strong><span>Value</span></div>${rows}</section>`;
@@ -497,17 +582,47 @@ function renderExperimentEvidence(result) {
   const minutes = value => Number.isFinite(value) ? `${(value / 60).toFixed(1)} min` : 'N/A';
   const tokens = value => Number.isFinite(value) ? value.toLocaleString('en-US') : 'N/A';
   return `<section class="experiment-evidence" aria-label="Experiment evidence">
-    <p><strong>${htmlEscape(result.status)}</strong> · medium effort · first pass</p>
+    <p><strong>${htmlEscape(result.status)}</strong> · ${htmlEscape(result.runNote || 'medium effort · first pass')}</p>
     <p>Active: ${minutes(result.activeSeconds)} · Wall: ${minutes(result.wallSeconds)}</p>
+    ${result.timeNote ? `<p>${htmlEscape(result.timeNote)}</p>` : ''}
     <p>Tokens estimated: ${result.estimatedTokensRange ? result.estimatedTokensRange.map(tokens).join("–") : tokens(result.estimatedTokens)} · Provider total: ${tokens(result.actualTokens)}</p>
+    ${result.tokensNote ? `<p>${htmlEscape(result.tokensNote)}</p>` : ''}
     ${result.usageBreakdown ? `<p>Input: ${tokens(result.usageBreakdown.input_tokens)} · Cache write: ${tokens(result.usageBreakdown.cache_creation_input_tokens)} · Cache read: ${tokens(result.usageBreakdown.cache_read_input_tokens)} · Output: ${tokens(result.usageBreakdown.output_tokens)}</p>` : ''}
     <p>Prepared: ${htmlEscape(result.preparedSha.slice(0, 7))} · Result: ${htmlEscape(result.resultSha.slice(0, 7))}</p>
     <p>— = N/A; see evidence for unavailable metrics.</p>
+    ${result.postHocNote ? `<p>* ${htmlEscape(result.postHocNote)}</p>` : ''}
+    ${result.metricsNote ? `<p>Stats: ${htmlEscape(result.metricsNote)}</p>` : ''}
     ${result.ruleChecks ? `<p>Targeted rule probes: ${result.ruleChecks.passed}/${result.ruleChecks.total} passed · Confirmed deviations: ${result.defects?.length || 0}</p>` : ''}
     <p>Independent gameplay: ${htmlEscape(result.gameplayStatus || 'Not evaluated')} · UX rating: N/A</p>
-    ${result.thumbnail ? `<img src="${htmlEscape(result.thumbnail)}" alt="Initial game board at phone width" loading="lazy" width="195"/>` : ''}
     <a href="${htmlEscape(result.evidenceUrl)}" target="_blank" rel="noreferrer">Results, limitations and evidence</a>
   </section>`;
+}
+
+const minutesOrHours = ms => ms >= 2 * 3600_000 ? `${(ms / 3600_000).toFixed(1)} h` : `${(ms / 60_000).toFixed(1)} min`;
+
+/** Tokens, time and commit-kind text from git, for every card. */
+export function renderProcessStats(process, legacy = false) {
+  if (!process) return '<p>Process (git): N/A — commit history not available in this checkout.</p>';
+  const kinds = Object.entries(process.kinds).map(([kind, n]) => `${kind} ${n}`).join(', ');
+  const span = process.first && process.last ? Date.parse(process.last) - Date.parse(process.first) : null;
+  const sinceBase = process.baseTime && process.last ? Date.parse(process.last) - Date.parse(process.baseTime) : null;
+  const tokenText = process.tokensEst === null
+    ? `Tokens: N/A — ${legacy ? 'commits predate the [tokens-est:N] convention; no usage was recorded' : 'no [tokens-est:N] tags on these commits'}`
+    : `Tokens (commit tags, author estimates): ${process.tokensEst.toLocaleString('en-US')} over ${process.taggedCommits}/${process.commits} commits`;
+  const timeText = span === null ? 'Time: N/A'
+    : process.commits > 1
+      ? `Commit span: ${minutesOrHours(span)} first→last; ${minutesOrHours(sinceBase)} from base ${process.base}`
+      : `Single commit, ${minutesOrHours(sinceBase)} after base ${process.base} (upper bound; includes idle time)`;
+  return `<p>Process (git ${htmlEscape(process.base)}..): ${process.commits} commits · ${htmlEscape(tokenText)}</p>
+    <p>${htmlEscape(timeText)} · Kinds: ${htmlEscape(kinds || 'N/A — untagged')}</p>`;
+}
+
+/** Phone thumbnail plus links to the standard phone/desktop captures. */
+function renderShots(shots, fallbackThumbnail) {
+  const thumb = fallbackThumbnail || shots.phone;
+  const links = SHOT_VIEWS.filter(view => shots[view]).map(view => `<a href="${htmlEscape(shots[view])}" target="_blank" rel="noreferrer">${view}</a>`);
+  return `${thumb ? `<img src="${htmlEscape(thumb)}" alt="Game board at phone width" loading="lazy" width="195"/>` : '<p><strong>No screenshot captured</strong></p>'}
+    <p>Screens: ${links.length ? links.join(' · ') : 'N/A — none captured yet'}</p>`;
 }
 
 function renderTraitFooter(traits) {
@@ -521,8 +636,8 @@ function renderTraitFooter(traits) {
 function renderDashboard(app, deployedBranches) {
   const cards = deployedBranches.map((branch, index) => {
     const branchConfig = branch.experiment ? {
-      llm: branch.experiment.modelLabel, paradigm: branch.experiment.method === 'Spec Driven Development' ? 'Spec' : branch.experiment.method, ide: 'Claude CLI',
-      language: branch.experiment.language || 'N/A', logo: CLAUDE_SVG,
+      llm: branch.experiment.modelLabel, paradigm: branch.experiment.method === 'Spec Driven Development' ? 'Spec' : branch.experiment.method, ide: branch.experiment.ide || 'Claude CLI',
+      language: branch.experiment.language || 'N/A', logo: branch.experiment.mascot === 'kiro' ? KIRO_SVG : CLAUDE_SVG,
       report: branch.experiment.summary, traits: { build: branch.experiment.buildStatus, tests: branch.experiment.testStatus, evaluation: 'First pass' },
     } : BRANCH_CONFIG[branch.deployBranch] || {
       llm: branch.label || branch.deployBranch,
@@ -535,13 +650,21 @@ function renderDashboard(app, deployedBranches) {
       traits: { built: 'Unknown', tests: 'Pending', lint: 'Unknown', security: 'Unknown', vibe: 'Odd' },
     };
 
-    const displayMetrics = branch.experiment && branch.metrics
-      ? Object.fromEntries(Object.entries(branch.metrics).map(([key, value]) => [key, typeof value === 'number' ? Math.round(value * 10) / 10 : value]))
-      : branch.metrics;
-    const statGroupsHtml = renderStatGroups(displayMetrics, index);
+    // Frozen experiment values win; post-hoc values only fill their nulls and are marked with *.
+    const postHoc = branch.experiment?.postHocMetrics || {};
+    const markedKeys = new Set(Object.keys(postHoc).filter(key => branch.metrics?.[key] == null && postHoc[key] != null));
+    const mergedMetrics = branch.metrics && Object.fromEntries(Object.entries(branch.metrics).map(([key, value]) => [key, value ?? postHoc[key] ?? null]));
+    const displayMetrics = branch.experiment && mergedMetrics
+      ? Object.fromEntries(Object.entries(mergedMetrics).map(([key, value]) => [key, typeof value === 'number' ? Math.round(value * 10) / 10 : value]))
+      : mergedMetrics;
+    const statGroupsHtml = renderStatGroups(displayMetrics, index, markedKeys);
+    const naReasons = Object.entries(branch.experiment?.naReasons || {}).filter(([key]) => displayMetrics?.[key] == null);
+    const naHtml = naReasons.length
+      ? `<p>N/A: ${naReasons.map(([key, why]) => `${htmlEscape(STAT_LABELS[key] || key)} — ${htmlEscape(why)}`).join('; ')}</p>` : '';
     const shortCommit = (branch.commit || 'local-preview').slice(0, 7);
     const repoName = (branch.experiment?.branch || branch.sourceRef || '').replace(/^origin\//, '') || branch.deployBranch;
-    const displayUrl = branch.url || `https://${branch.deployBranch}-${config.subdomainPrefix}.${config.customDomain}/`;
+    const displayUrl = branch.url || cardUrl(branch);
+    const shots = branch.shots || {};
 
     return `
       <div class="card-slide" data-card-index="${index}">
@@ -560,7 +683,9 @@ function renderDashboard(app, deployedBranches) {
             <span>branch: ${htmlEscape(repoName)}</span>
             <span>lang: ${htmlEscape(branchConfig.language)}</span>
           </div>
-          ${branch.experiment ? renderExperimentEvidence(branch.experiment) : '<p class="experiment-evidence">Legacy collector: some quality and UX values are heuristics and are not directly comparable with the new experiment measurements.</p>'}
+          ${branch.experiment
+            ? renderExperimentEvidence(branch.experiment).replace('</section>', `${renderProcessStats(branch.process)}${naHtml}${renderShots(shots, branch.experiment.thumbnail)}</section>`)
+            : `<section class="experiment-evidence" aria-label="Process and screenshots"><p>Legacy collector: some quality and UX values are heuristics and are not directly comparable with the new experiment measurements.</p>${renderProcessStats(branch.process, true)}${renderShots(shots)}</section>`}
           ${statGroupsHtml}
           ${renderDeployHistory(branch.deployHistory)}
           <section class="scouting-report">
@@ -641,14 +766,27 @@ main{max-width:1220px;margin:0 auto}header{text-align:center;margin-bottom:14px}
 }
 
 // Export for testing
-export { renderDashboard, STAT_GROUPS, BRANCH_CONFIG, formatMetric, htmlEscape };
+export { renderDashboard, STAT_GROUPS, BRANCH_CONFIG, formatMetric, htmlEscape, config };
 
 function buildDashboard(app, deployedBranches) {
   const dashboardDir = join(artifactDir, 'dashboard');
   cleanDir(dashboardDir);
-  writeFileSync(join(dashboardDir, 'index.html'), renderDashboard(app, deployedBranches));
   const evidenceAssets = join(rootDir, 'experiments', 'claude-cli-20261014', 'screenshots');
   if (existsSync(evidenceAssets)) cpSync(evidenceAssets, join(dashboardDir, 'screenshots'), { recursive: true });
+  const missing = [];
+  for (const branch of deployedBranches) {
+    if (branch.experiment && branch.experiment.deployable === false) continue;
+    branch.shots = resolveCardShots(branch.deployBranch, dashboardDir);
+    const absent = SHOT_VIEWS.filter(view => !branch.shots[view]);
+    if (absent.length) missing.push(`${branch.label} (${absent.join(', ')})`);
+  }
+  if (missing.length) {
+    // Loud but non-fatal: a missing screenshot must never block a deploy.
+    console.warn('\n' + '!'.repeat(72));
+    console.warn(`::warning title=Card screenshots missing::${missing.length} card(s) have no standard screenshot: ${missing.join('; ')}. Run node scripts/capture-screenshots.mjs and commit screenshots/cards/.`);
+    console.warn('!'.repeat(72) + '\n');
+  }
+  writeFileSync(join(dashboardDir, 'index.html'), renderDashboard(app, deployedBranches));
   const zipPath = join(artifactDir, 'dashboard.zip');
   zipDirectory(dashboardDir, zipPath);
   return zipPath;
@@ -663,6 +801,11 @@ async function main() {
     try {
       return [{ ...branch, ...getBranchMeta(branch.sourceRef) }];
     } catch (error) {
+      if (branch.frozen) {
+        // A frozen card does not need its commit locally; keep it on the board from results.json.
+        console.warn(`[deploy] ${branch.label}: ref ${branch.sourceRef.slice(0, 7)} not found; using frozen metadata`);
+        return [{ ...branch, commit: branch.sourceRef.slice(0, 12), message: '' }];
+      }
       if (!branch.optional) throw error;
       console.warn(`[deploy] Skipping optional branch ${branch.label}: ref ${branch.sourceRef} not found`);
       return [];
@@ -680,7 +823,13 @@ async function main() {
   const deployedBranches = [];
   for (const branch of metadata) {
     if (branch.experiment && !branch.experiment.deployable) {
-      deployedBranches.push({ ...branch, metrics: branch.experiment.metrics, url: null });
+      deployedBranches.push({ ...branch, metrics: branch.experiment.metrics, url: null, process: collectProcessStats(branch) });
+      continue;
+    }
+    if (branch.frozen) {
+      // Never rebuilt or redeployed: the existing Amplify branch keeps serving its last build.
+      console.log(`[deploy] ${branch.label}: frozen card, not built or deployed (${cardUrl(branch)})`);
+      deployedBranches.push({ ...branch, metrics: branch.experiment.metrics, url: cardUrl(branch), process: collectProcessStats(branch) });
       continue;
     }
     let zipPath;
@@ -689,8 +838,8 @@ async function main() {
 
     if (skipBuild) {
       zipPath = join(artifactDir, `${branch.deployBranch}.zip`);
-      // When --skip-build is active, skip metrics collection entirely
-      metrics = createNullMetrics();
+      // When --skip-build is active, skip metrics collection; experiments keep their frozen metrics.
+      metrics = branch.experiment ? branch.experiment.metrics : createNullMetrics();
     } else {
       let buildResult;
       try {
@@ -726,8 +875,8 @@ async function main() {
       removeWorktree(buildResult.worktreePath);
     }
 
-    const url = `https://${branch.deployBranch}-${config.subdomainPrefix}.${config.customDomain}/`;
-    deployedBranches.push({ ...branch, url, metrics, deployHistory });
+    const url = cardUrl(branch);
+    deployedBranches.push({ ...branch, url, metrics, deployHistory, process: collectProcessStats(branch) });
 
     if (!skipAws) {
       ensureBranch(app.appId, branch.deployBranch, branch.deployBranch);
@@ -735,12 +884,21 @@ async function main() {
     }
   }
 
+  if (captureScreenshots) {
+    // Non-fatal: fresh phone/desktop captures of every live card site. Missing ones fall back to the
+    // committed screenshots/cards/ files; buildDashboard warns about any card that has neither.
+    const capture = spawnSync('node', [join(rootDir, 'scripts', 'capture-screenshots.mjs'), '--out', freshShotsDir],
+      { cwd: rootDir, stdio: 'inherit', timeout: 10 * 60_000 });
+    if (capture.status !== 0) console.warn(`::warning title=Screenshot capture::capture-screenshots exited ${capture.status ?? capture.signal}; using committed screenshots`);
+  }
+
   const dashboardUrl = `https://${config.subdomainPrefix}.${config.customDomain}/`;
   const dashboardZip = buildDashboard(app, deployedBranches);
   if (!skipAws) {
     ensureBranch(app.appId, config.dashboardBranch, config.dashboardBranch, 'PRODUCTION');
     await deployZip(app.appId, config.dashboardBranch, dashboardZip);
-    ensureDomainAssociation(app.appId, deployedBranches.filter(branch => branch.url));
+    // Frozen cards are left out of the desired list; mergeDomainSettings keeps their existing mapping.
+    ensureDomainAssociation(app.appId, deployedBranches.filter(branch => branch.url && !branch.frozen));
   }
 
   console.log('\nDeployment board');

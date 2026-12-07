@@ -68,6 +68,19 @@
       "output_tokens": 46316,
       "cache_creation_input_tokens": 59183,
       "cache_read_input_tokens": 1243366
+    },
+    "postHocMetrics": {
+      "sloc": 1041,
+      "avgFileSize": 69,
+      "maintainability": 105.8,
+      "maxComplexity": 26,
+      "unusedExports": 13,
+      "coverage": 30.96,
+      "lighthouseA11y": 50
+    },
+    "postHocNote": "post-hoc (2026-12-07, legacy collector at the result SHA; frozen values unchanged). MI, complexity, unused exports and a11y are heuristics (a11y = static index.html check, not Lighthouse). Coverage = v8 line % of the model-authored tests.",
+    "naReasons": {
+      "tsErrors": "JavaScript project (no tsconfig), strict TypeScript check not applicable"
     }
   },
   {
@@ -118,6 +131,19 @@
       "output_tokens": 130193,
       "cache_creation_input_tokens": 208271,
       "cache_read_input_tokens": 10711012
+    },
+    "postHocMetrics": {
+      "sloc": 2281,
+      "avgFileSize": 134,
+      "maintainability": 108.1,
+      "maxComplexity": 46,
+      "unusedExports": 16,
+      "coverage": 96.49,
+      "lighthouseA11y": 50
+    },
+    "postHocNote": "post-hoc (2026-12-07, legacy collector at the result SHA; frozen values unchanged). MI, complexity, unused exports and a11y are heuristics (a11y = static index.html check, not Lighthouse). Coverage = v8 line % of the model-authored tests.",
+    "naReasons": {
+      "tsErrors": "JavaScript project (no tsconfig), strict TypeScript check not applicable"
     }
   },
   {
@@ -179,7 +205,17 @@
       "output_tokens": 78979,
       "cache_creation_input_tokens": 109631,
       "cache_read_input_tokens": 4857192
-    }
+    },
+    "postHocMetrics": {
+      "sloc": 2006,
+      "avgFileSize": 87,
+      "maintainability": 106.3,
+      "maxComplexity": 78,
+      "unusedExports": 18,
+      "coverage": 28.43,
+      "lighthouseA11y": 50
+    },
+    "postHocNote": "post-hoc (2026-12-07, legacy collector at the result SHA; frozen values unchanged). MI, complexity, unused exports and a11y are heuristics (a11y = static index.html check, not Lighthouse). Coverage = v8 line % of the model-authored tests."
   },
   {
     "branch": "claude.cli.sonnet-5-5.vibe",
@@ -240,6 +276,19 @@
       "output_tokens": 21686,
       "cache_creation_input_tokens": 26134,
       "cache_read_input_tokens": 244004
+    },
+    "postHocMetrics": {
+      "sloc": 645,
+      "avgFileSize": 81,
+      "maintainability": 122.9,
+      "maxComplexity": 56,
+      "unusedExports": 15,
+      "coverage": 0,
+      "lighthouseA11y": 50
+    },
+    "postHocNote": "post-hoc (2026-12-07, legacy collector at the result SHA; frozen values unchanged). MI, complexity, unused exports and a11y are heuristics (a11y = static index.html check, not Lighthouse). Coverage 0 = the branch has no tests.",
+    "naReasons": {
+      "tsErrors": "JavaScript project (no tsconfig), strict TypeScript check not applicable"
     }
   },
   {
@@ -290,6 +339,19 @@
       "output_tokens": 79589,
       "cache_creation_input_tokens": 114593,
       "cache_read_input_tokens": 5102699
+    },
+    "postHocMetrics": {
+      "sloc": 1494,
+      "avgFileSize": 75,
+      "maintainability": 109.3,
+      "maxComplexity": 37,
+      "unusedExports": 0,
+      "coverage": 96.47,
+      "lighthouseA11y": 50
+    },
+    "postHocNote": "post-hoc (2026-12-07, legacy collector at the result SHA; frozen values unchanged). MI, complexity, unused exports and a11y are heuristics (a11y = static index.html check, not Lighthouse). Coverage = v8 line % of the model-authored tests.",
+    "naReasons": {
+      "tsErrors": "JavaScript project (no tsconfig), strict TypeScript check not applicable"
     }
   },
   {
@@ -365,6 +427,19 @@
     "estimatedTokensRange": [
       77000,
       82000
-    ]
+    ],
+    "postHocMetrics": {
+      "sloc": 1786,
+      "avgFileSize": 81,
+      "maintainability": 106.6,
+      "maxComplexity": 46,
+      "unusedExports": 6,
+      "coverage": 31.59,
+      "lighthouseA11y": 50
+    },
+    "postHocNote": "post-hoc (2026-12-07, legacy collector at the result SHA; frozen values unchanged). MI, complexity, unused exports and a11y are heuristics (a11y = static index.html check, not Lighthouse). Coverage = v8 line % of the model-authored tests.",
+    "naReasons": {
+      "tsErrors": "JavaScript project (no tsconfig), strict TypeScript check not applicable"
+    }
   }
 ]

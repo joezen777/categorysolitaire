@@ -10,3 +10,4 @@ dist/
 qa-results/
 .qa-venv/
 __pycache__/
+.amplify-screenshots/
