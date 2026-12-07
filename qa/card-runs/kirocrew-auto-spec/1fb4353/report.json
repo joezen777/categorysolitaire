@@ -1,0 +1,24 @@
+{
+  "source": "qa-card-branches workflow (DOM observer)",
+  "branch": "kirocrew.auto.spec",
+  "deployBranch": "kirocrew-auto-spec",
+  "sha": "1fb4353a05157eb1916545aa594ee9437884f7ff",
+  "generatedAt": "2026-12-07T23:33:34.535Z",
+  "viewport": "iphone-15-pro",
+  "harnessSha": "7aea854100001596ee56bc84a8e50d6ffd66410f",
+  "runUrl": "https://github.com/joezen777/categorysolitaire/actions/runs/47945412615",
+  "outcome": "INCOMPLETE",
+  "stop": "POLICY_EXHAUSTED",
+  "actions": 0,
+  "seconds": 2.1,
+  "card": {
+    "stats": {}
+  },
+  "summary": {
+    "passed": true,
+    "cosmeticBugs": null,
+    "logicBugs": 0,
+    "uiBugs": 0,
+    "wins": 0
+  }
+}
