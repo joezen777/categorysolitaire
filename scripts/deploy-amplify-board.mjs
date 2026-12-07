@@ -5,35 +5,18 @@ import { spawnSync } from 'node:child_process';
 import { collectMetrics, createNullMetrics } from './collect-metrics.mjs';
 import { collectDeployHistory, renderDeployHistory, DEPLOY_HISTORY_CSS } from './qa-history.mjs';
 
-// Frozen experiment evidence is collected outside implementation checkouts.
-const experimentPath = new URL('../experiments/claude-cli-20261014/results.json', import.meta.url);
-const experimentResults = existsSync(experimentPath) ? JSON.parse(readFileSync(experimentPath, 'utf8')) : [];
-// Frozen cards: sites that stay live and stay on the board, but CI no longer builds or deploys them.
-// Their stats were collected once (scripts/measure-frozen-card.mjs) and are kept in results.json.
-const frozenPath = new URL('../experiments/kirocrew-auto-spec/results.json', import.meta.url);
-const frozenResults = existsSync(frozenPath) ? JSON.parse(readFileSync(frozenPath, 'utf8')) : [];
+import { loadApps, loadSite } from './lib/app-config.mjs';
 
+// Every card comes from config/app-branches.json (scripts/lib/app-config.mjs). Frozen apps are pinned to
+// frozenRef: their sites stay live and on the board, but CI never builds or deploys them again.
+const site = loadSite();
 const config = {
   appName: process.env.AMPLIFY_APP_NAME || 'categorysolitaire-vibe-board',
-  customDomain: process.env.AMPLIFY_CUSTOM_DOMAIN || 'cardbrdbx.com',
-  subdomainPrefix: process.env.AMPLIFY_SUBDOMAIN_PREFIX || 'solitaire',
+  customDomain: process.env.AMPLIFY_CUSTOM_DOMAIN || site.domain,
+  subdomainPrefix: process.env.AMPLIFY_SUBDOMAIN_PREFIX || site.prefix,
   dashboardBranch: 'dashboard',
   region: process.env.AWS_REGION,
-  branches: [
-    ...experimentResults.map(result => ({
-      sourceRef: result.resultSha, deployBranch: result.branch.replaceAll('.', '-'),
-      label: `${result.modelLabel} ${result.method}`, experiment: result,
-    })),
-    { sourceRef: 'origin/claude.vibe', deployBranch: 'claude-vibe', label: 'Claude Vibe' },
-    { sourceRef: 'origin/codex.vibe', deployBranch: 'codex-vibe', label: 'Codex Vibe' },
-    { sourceRef: 'origin/cerebras.vibe', deployBranch: 'cerebras-vibe', label: 'Cerebras Vibe' },
-    { sourceRef: 'origin/develop.kiro.vibe', deployBranch: 'develop-kiro-vibe', label: 'Develop Kiro Vibe' },
-    { sourceRef: 'origin/gemini.antigravity.vibe', deployBranch: 'gemini-vibe', label: 'Gemini Vibe' },
-    ...frozenResults.map(result => ({
-      sourceRef: result.resultSha, deployBranch: result.deployBranch || result.branch.replaceAll('.', '-'),
-      label: result.label || `${result.modelLabel} ${result.method}`, experiment: result, frozen: true,
-    })),
-  ],
+  branches: loadApps().map(app => ({ ...app, buildDir: app.appDir === '.' ? undefined : app.appDir })),
 };
 
 const rootDir = resolve(dirname(new URL(import.meta.url).pathname), '..');

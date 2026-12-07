@@ -1,34 +1,26 @@
 #!/usr/bin/env node
-// The 12 board cards, and the planner/recorder for .github/workflows/qa-card-branches.yml.
+// The board cards (config/app-branches.json), and the planner/recorder for .github/workflows/qa-card-branches.yml.
 //   plan   : decide which cards to QA (schedule: only watched branches with a new PR merge; dispatch: one or all)
 //   record : write qa/card-qa-state.json and qa/card-runs/<deployBranch>/<sha7>/report.json (board history rows)
-// The card list mirrors config.branches in scripts/deploy-amplify-board.mjs; keep the two in sync.
 // Needs only git and gh (GH_TOKEN) — no checkout of any card branch.
 import { readFileSync, writeFileSync, existsSync, mkdirSync, readdirSync, appendFileSync } from 'node:fs';
 import { execFileSync } from 'node:child_process';
 import { join, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { loadApps } from '../lib/app-config.mjs';
 
 const root = join(dirname(fileURLToPath(import.meta.url)), '..', '..');
 const readJson = (p, fallback) => (existsSync(p) ? JSON.parse(readFileSync(p, 'utf8')) : fallback);
 
-// Watched: live branches whose tip is the card. Everything else is a fixed commit (manual dispatch only).
-export const WATCHED = [
-  ['claude.vibe', 'claude-vibe', 'Claude Vibe'],
-  ['codex.vibe', 'codex-vibe', 'Codex Vibe'],
-  ['cerebras.vibe', 'cerebras-vibe', 'Cerebras Vibe'],
-  ['develop.kiro.vibe', 'develop-kiro-vibe', 'Develop Kiro Vibe'],
-  ['gemini.antigravity.vibe', 'gemini-vibe', 'Gemini Vibe'],
-];
-
+/**
+ * The board cards from config/app-branches.json. Watched (watchQa) cards are tested at their branch tip;
+ * frozen ones at frozenRef (manual dispatch only). appDir is where package.json lives in the checkout.
+ */
 export function cards(base = root) {
-  const exp = readJson(join(base, 'experiments/claude-cli-20261014/results.json'), []);
-  const frozen = readJson(join(base, 'experiments/kirocrew-auto-spec/results.json'), []);
-  return [
-    ...exp.map(r => ({ branch: r.branch, deployBranch: r.branch.replaceAll('.', '-'), label: `${r.modelLabel} ${r.method}`, ref: r.resultSha, watched: false, deployable: r.deployable !== false })),
-    ...WATCHED.map(([branch, deployBranch, label]) => ({ branch, deployBranch, label, ref: null, watched: true, deployable: true })),
-    ...frozen.map(r => ({ branch: r.branch, deployBranch: r.deployBranch || r.branch.replaceAll('.', '-'), label: r.label || `${r.modelLabel} ${r.method}`, ref: r.resultSha, watched: false, deployable: r.deployable !== false })),
-  ];
+  return loadApps({ base }).map(a => ({
+    branch: a.branch, deployBranch: a.deployBranch, label: a.label, appDir: a.appDir,
+    ref: a.frozen ? a.frozenRef : null, watched: a.watchQa, deployable: a.deployable,
+  }));
 }
 
 const gh = (path) => JSON.parse(execFileSync('gh', ['api', path], { encoding: 'utf8', maxBuffer: 64 << 20 }));
