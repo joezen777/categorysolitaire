@@ -71,3 +71,39 @@ npm run qa:calibrate:vision -- qa/fixtures/golden qa-results/vision
 `--calibration` marks controlled-fixture runs prominently. `--settle-ms` changes post-action settling (default 600 ms; short 20 ms settings are intended for the synchronous calibration fixture). `--profile-slot 1|4|6|9 --games 1` selects a supplemental desktop-drag/desktop-tap/phone-tap/phone-drag case. A changed policy or settling budget creates a different evaluation configuration.
 
 Full browser-driven fixture wins now cover all 86 cards and all four input modalities. Unlike the earlier synthetic ledger test, these execute rendered UI actions and independent observations throughout. This does not validate arbitrary live deployments or all screenshot-only perception. Check the continuation document for current live-game results.
+
+## QA Card Branches workflow (`.github/workflows/qa-card-branches.yml`)
+
+Runs this QA player (always the copy on `main`) against a card's production build, served locally on
+`127.0.0.1:4173` inside the Actions runner. No AWS credentials, no Amplify, no board deploy.
+
+**Triggers.** GitHub reads `schedule` and `workflow_dispatch` workflows only from the default branch, while a
+`pull_request` trigger reads the workflow from the PR's merge ref, so it would need this file on every card branch
+(experiment evidence, not changed). Hence:
+- `schedule` every 15 min: `scripts/qa/card-branches.mjs plan` reads branch tips with `git ls-remote` and, for each
+  watched branch whose tip moved since `qa/card-qa-state.json`, looks for a first-parent merge commit or a
+  squash/rebase PR merge (GitHub `commits/{sha}/pulls`, base = that branch). Found: QA the tip and comment on the PR.
+  Plain commits: state advances, no QA. A branch with no state yet is seeded to its tip without QA.
+- `workflow_dispatch` (`branch` = card branch or `all`, `viewport` = `iphone-15-pro` | `desktop-1440`):
+  `gh workflow run qa-card-branches.yml -f branch=claude.vibe`.
+
+**Cards** (`node scripts/qa/card-branches.mjs list`, mirrors `config.branches` in `scripts/deploy-amplify-board.mjs`):
+
+| Card branch | deployBranch | Commit tested | App dir | Trigger |
+|---|---|---|---|---|
+| claude.vibe, codex.vibe, cerebras.vibe, develop.kiro.vibe, gemini.antigravity.vibe | dots -> dashes (`gemini.antigravity.vibe` -> `gemini-vibe`) | branch tip | root | schedule + manual |
+| claude.cli.{opus,sonnet}-5-5.{vibe,spec,steering} (6) | dots -> dashes | `resultSha` in experiments/claude-cli-20261014/results.json | root | manual only |
+| kirocrew.auto.spec | kirocrew-auto-spec | `resultSha` in experiments/kirocrew-auto-spec/results.json | `app/` | manual only |
+
+The app dir is detected: the root if its package.json has a `build` script, else `app/`
+(`scripts/qa/card-build.mjs`; retries like the board deploy: install + build, `npm install` + build, `vite build`).
+
+**Each leg** runs `qa-evaluate.mjs --observer dom --device iphone-15-pro --games 1 --max-steps 500 --max-seconds 600`.
+`--device iphone-15-pro` = Chromium emulation, CSS viewport 393x852, deviceScaleFactor 3, isMobile + hasTouch,
+iOS 17 Safari user agent, tap input (`--input drag` to change). Without `--device` the harness is unchanged.
+
+**Results:** job summary per branch (outcome, stop, actions, duration, findings, runtime errors, branch and harness
+SHAs, viewport); artifact `qa-report-<deployBranch>` (index.html, report.json/csv, trace, observations; PNGs pruned to
+opening/final, every 25th step and the last 10); PR comment when the trigger was a PR merge; and a history row in
+`qa/card-runs/<deployBranch>/<sha7>/report.json` that the board reads (via `qa-history.mjs`) at its next deploy for
+watched cards. Build failures are reported as `BUILD_FAILED`; only a harness crash fails a leg.

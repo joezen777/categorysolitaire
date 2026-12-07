@@ -7,22 +7,27 @@ import {readFileSync} from 'node:fs';
 import {openBrowser,perform} from './qa/browser.mjs';
 import {observe} from './qa/observer.mjs';
 import {Ledger,OUTCOMES,chooseAction,stateKey,actionKey} from './qa/oracle.mjs';
+import {deviceProfile} from './qa/devices.mjs';
 
 // Freeze loaded-code hashes once; later runs in this process must not hash edited files.
-const MODULE_HASHES=Object.fromEntries(['deck.mjs','oracle.mjs','observer.mjs','browser.mjs'].map(f=>[f,createHash('sha256').update(readFileSync(new URL(`./qa/${f}`,import.meta.url))).digest('hex')]));
+const MODULE_HASHES=Object.fromEntries(['deck.mjs','oracle.mjs','observer.mjs','browser.mjs','devices.mjs'].map(f=>[f,createHash('sha256').update(readFileSync(new URL(`./qa/${f}`,import.meta.url))).digest('hex')]));
 
 export function parseArgs(args){
   const c={backend:'local',observer:'vision',model:'qwen3.6:latest',visionUrl:'http://localhost:11434',inferenceMs:120000,awsProfile:'opensearchprod',region:'us-east-1',browserId:'aws.browser.v1',profileSlot:0,settleMs:600,maxSteps:1500,maxSeconds:1200,games:10,probe:false,output:`qa-results/${new Date().toISOString().replace(/[:.]/g,'-')}`};
-  const keys={'profile-slot':'profileSlot','settle-ms':'settleMs','url':'url','output':'output','backend':'backend','observer':'observer','model':'model','vision-url':'visionUrl','python':'python','aws-profile':'awsProfile','region':'region','browser-id':'browserId','max-steps':'maxSteps','max-seconds':'maxSeconds','games':'games','inference-ms':'inferenceMs'};
+  const keys={'profile-slot':'profileSlot','settle-ms':'settleMs','url':'url','output':'output','backend':'backend','observer':'observer','model':'model','vision-url':'visionUrl','python':'python','aws-profile':'awsProfile','region':'region','browser-id':'browserId','max-steps':'maxSteps','max-seconds':'maxSeconds','games':'games','inference-ms':'inferenceMs','device':'device','input':'input'};
   for(let i=0;i<args.length;i++){const k=args[i].replace(/^--/,'');if(['probe','headed','video','validate-only','calibration'].includes(k)){c[k.replace('-only','Only')]=true;continue;}if(!keys[k]||!args[i+1])throw new Error(`Unknown/missing option ${args[i]}`);const key=keys[k],v=args[++i];c[key]=typeof c[key]==='number'?Number(v):v;}
   if(!c.url||!['http:','https:'].includes(new URL(c.url).protocol))throw new Error('--url must be an HTTP(S) game URL');
   if(!['local','agentcore'].includes(c.backend)||!['vision','dom'].includes(c.observer))throw new Error('Unsupported backend/observer');
   for(const k of ['maxSteps','maxSeconds','games','inferenceMs','settleMs'])if(!Number.isInteger(c[k])||c[k]<1)throw new Error(`${k} must be a positive integer`);
   if(!Number.isInteger(c.profileSlot)||c.profileSlot<0||c.profileSlot>10||c.profileSlot&&c.games!==1)throw new Error('--profile-slot requires one game and a slot from 1 to 10');
   if(c.games>10)throw new Error('Use separate batches for more than ten slots');
+  if(c.input&&!c.device)throw new Error('--input requires --device');
+  if(c.device){if(c.profileSlot)throw new Error('--device and --profile-slot are exclusive');deviceProfile(c.device,c.input);}
   c.output=resolve(c.output);return c;
 }
 export const profiles=Array.from({length:10},(_,i)=>({width:i<5?1440:390,height:i<5?900:844,mobile:i>=5,input:i<3||i>=8?'drag':'tap'}));
+// --device NAME uses one named profile (e.g. iphone-15-pro) for every game; otherwise the balanced slots.
+const profileFor=(config,i)=>config.device?deviceProfile(config.device,config.input):profiles[config.profileSlot?config.profileSlot-1:i];
 const atomic=async(path,value)=>{await writeFile(path+'.tmp',JSON.stringify(value,null,2));await rename(path+'.tmp',path);};
 const escape=x=>String(x??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 export async function report(config,rows){
@@ -32,7 +37,7 @@ export async function report(config,rows){
   await atomic(join(config.output,'report.json'),data);
   await writeFile(join(config.output,'report.csv'),'game,outcome,stop,actions,seconds,confirmed,suspected\n'+rows.map(r=>[r.id,r.outcome,r.stop,r.actions,r.seconds,r.ledger?.findings.filter(f=>f.status==='confirmed').length||0,r.ledger?.findings.filter(f=>f.status==='suspected').length||0].map(v=>`"${String(v).replaceAll('"','""')}"`).join(',')).join('\n'));
   const link=p=>p?escape(relative(config.output,p)):'';
-  await writeFile(join(config.output,'index.html'),`<!doctype html><meta charset="utf-8"><title>Solitaire QA</title><style>body{font:16px system-ui;max-width:1200px;margin:40px auto;padding:20px;background:#f4f6fa;color:#18243a}table{border-collapse:collapse;width:100%;background:white}td,th{padding:12px;border:1px solid #ddd;text-align:left}code{white-space:pre-wrap}a{color:#1352b5}</style><h1>Solitaire UI QA — ${config.calibration?'CONTROLLED FIXTURE — not live-game evidence':config.probe?'separate probes':'normal games'}</h1><p>${escape(config.url)}</p><p><strong>Exploratory: build identity unverified; calibration incomplete.</strong> ${config.observer==='dom'?'Visible DOM assisted':'Screenshot vision'} observations. No hidden app state. Audio and source requirements are not observed. Unexercised rules are not passes. Failure to win does not prove an unwinnable deal.</p><p>${rows.filter(r=>r.started).length}/${config.games} started; ${config.probe?'probe outcomes excluded from normal win rate':`${counts.VALID_OBSERVED_WIN}/${config.games} validated wins`}. ${escape(JSON.stringify(counts))}</p><p>Overlapping metrics: ${escape(JSON.stringify(metrics))}</p><p><a href="report.json">Complete JSON, coverage and findings</a> · <a href="report.csv">CSV</a></p><table><tr><th>Slot / input</th><th>Outcome / stop</th><th>Actions / time</th><th>Evidence</th></tr>${rows.map(r=>`<tr><td>${escape(r.id)}<br>${r.profile.mobile?'phone':'desktop'} ${r.profile.input}</td><td>${escape(r.outcome)}<br>${escape(r.stop)}<br>${escape(r.error||'')}</td><td>${r.actions} / ${r.seconds}s</td><td><a href="${link(r.opening)}">Opening</a> <a href="${link(r.final)}">Final</a> <a href="${link(r.trace)}">Trace</a><br>${escape((r.cleanupErrors||[]).join('; '))}</td></tr>`).join('')}</table><h2>Findings and runtime errors</h2>${rows.map(r=>`<h3>${escape(r.id)}</h3><pre>${escape(JSON.stringify({findings:r.ledger?.findings||[],runtime:r.runtime||[]},null,2))}</pre>`).join('')}`);
+  await writeFile(join(config.output,'index.html'),`<!doctype html><meta charset="utf-8"><title>Solitaire QA</title><style>body{font:16px system-ui;max-width:1200px;margin:40px auto;padding:20px;background:#f4f6fa;color:#18243a}table{border-collapse:collapse;width:100%;background:white}td,th{padding:12px;border:1px solid #ddd;text-align:left}code{white-space:pre-wrap}a{color:#1352b5}</style><h1>Solitaire UI QA — ${config.calibration?'CONTROLLED FIXTURE — not live-game evidence':config.probe?'separate probes':'normal games'}</h1><p>${escape(config.url)}</p><p><strong>Exploratory: build identity unverified; calibration incomplete.</strong> ${config.observer==='dom'?'Visible DOM assisted':'Screenshot vision'} observations. No hidden app state. Audio and source requirements are not observed. Unexercised rules are not passes. Failure to win does not prove an unwinnable deal.</p><p>${rows.filter(r=>r.started).length}/${config.games} started; ${config.probe?'probe outcomes excluded from normal win rate':`${counts.VALID_OBSERVED_WIN}/${config.games} validated wins`}. ${escape(JSON.stringify(counts))}</p><p>Overlapping metrics: ${escape(JSON.stringify(metrics))}</p><p><a href="report.json">Complete JSON, coverage and findings</a> · <a href="report.csv">CSV</a></p><table><tr><th>Slot / input</th><th>Outcome / stop</th><th>Actions / time</th><th>Evidence</th></tr>${rows.map(r=>`<tr><td>${escape(r.id)}<br>${r.profile.name?escape(r.profile.name)+' ':''}${r.profile.mobile?'phone':'desktop'} ${r.profile.input}</td><td>${escape(r.outcome)}<br>${escape(r.stop)}<br>${escape(r.error||'')}</td><td>${r.actions} / ${r.seconds}s</td><td><a href="${link(r.opening)}">Opening</a> <a href="${link(r.final)}">Final</a> <a href="${link(r.trace)}">Trace</a><br>${escape((r.cleanupErrors||[]).join('; '))}</td></tr>`).join('')}</table><h2>Findings and runtime errors</h2>${rows.map(r=>`<h3>${escape(r.id)}</h3><pre>${escape(JSON.stringify({findings:r.ledger?.findings||[],runtime:r.runtime||[]},null,2))}</pre>`).join('')}`);
   return data;
 }
 export async function run(config){
@@ -40,10 +45,10 @@ export async function run(config){
   const hashes=MODULE_HASHES;
   await atomic(join(config.output,'manifest.json'),{config,hashes,startedAt:new Date().toISOString(),buildIdentity:'unverified',learning:false,gameSeed:'unavailable',node:process.version});
   if(config.validateOnly)return {validated:true,config};
-  const rows=Array.from({length:config.games},(_,i)=>({id:`${config.probe?'probe':'game'}-${String(i+1).padStart(2,'0')}`,profile:profiles[config.profileSlot?config.profileSlot-1:i],actions:0,seconds:0,started:false,outcome:'NOT_STARTED',stop:'PENDING'}));
+  const rows=Array.from({length:config.games},(_,i)=>({id:`${config.probe?'probe':'game'}-${String(i+1).padStart(2,'0')}`,profile:profileFor(config,i),actions:0,seconds:0,started:false,outcome:'NOT_STARTED',stop:'PENDING'}));
   await report(config,rows);
   for(let i=0;i<config.games;i++){
-    const id=`${config.probe?'probe':'game'}-${String(i+1).padStart(2,'0')}`,dir=join(config.output,id),profile=profiles[config.profileSlot?config.profileSlot-1:i];await mkdir(dir,{recursive:true});
+    const id=`${config.probe?'probe':'game'}-${String(i+1).padStart(2,'0')}`,dir=join(config.output,id),profile=profileFor(config,i);await mkdir(dir,{recursive:true});
     const row={id,profile,actions:0,started:false,outcome:'NOT_STARTED',stop:'STARTUP',trace:join(dir,'events.jsonl'),solvability:'UNKNOWN'},ledger=new Ledger(),begin=Date.now();let session,o;
     const event=async e=>appendFile(row.trace,JSON.stringify({at:new Date().toISOString(),elapsedMs:Date.now()-begin,...e})+'\n');
     try{
