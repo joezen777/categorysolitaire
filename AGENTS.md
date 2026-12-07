@@ -18,7 +18,11 @@ Rules for anyone (human or AI agent) changing code in this repository. This file
 
 ## After a merge
 - The QA player runs against the updated app branch at iPhone 15 Pro resolution (393x852). Read its result in the workflow run summary and fix problems on a new change branch.
-- Commit messages follow the repo style: `[tokens-est:N] [kind:<setup|implementation|docs|...>] message`. Add `[skip ci]` only for commits that must not trigger a deploy.
+
+## Commits (required)
+- **Commit after every completed task.** One task, one commit. Do not batch several tasks into one commit and do not leave finished work uncommitted.
+- **Prefix every commit message with the tokens used for that task:** `[tokens-est:N] [kind:<setup|implementation|docs|fix|test|...>] message`. N is your best estimate of the tokens the task consumed (include sub-agents). If you truly cannot estimate it, write `[tokens-est:unknown]`; never invent a precise-looking number.
+- Add `[skip ci]` only to commits that must not trigger a workflow or a deploy.
 
 ## Never commit
 Secrets, access keys, AWS account numbers or email addresses.
