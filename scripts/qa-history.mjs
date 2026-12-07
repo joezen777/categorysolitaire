@@ -46,20 +46,26 @@ export function summarizeQa(report) {
   };
 }
 
-/** Rows oldest to newest, then returned newest first. */
-export function collectDeployHistory(worktreePath, deployBranch, baseRef = 'origin/main') {
-  const dir = join(worktreePath, 'docs', 'qa-runs', deployBranch);
-  if (!existsSync(dir)) return [];
+/**
+ * Rows oldest to newest, then returned newest first.
+ * extraDirs: more <sha7>/report.json folders, e.g. main's qa/card-runs/<deployBranch> written by the
+ * QA Card Branches workflow. The branch's own docs/qa-runs report wins when both have the same sha7.
+ */
+export function collectDeployHistory(worktreePath, deployBranch, baseRef = 'origin/main', extraDirs = []) {
   const reports = [];
-  for (const sha7 of readdirSync(dir)) {
-    const file = join(dir, sha7, 'report.json');
-    if (!existsSync(file)) continue;
-    try {
-      reports.push({ sha7, report: JSON.parse(readFileSync(file, 'utf8')) });
-    } catch {
-      // A broken report is skipped, not fatal.
+  for (const dir of [join(worktreePath, 'docs', 'qa-runs', deployBranch), ...extraDirs]) {
+    if (!existsSync(dir)) continue;
+    for (const sha7 of readdirSync(dir)) {
+      const file = join(dir, sha7, 'report.json');
+      if (!existsSync(file) || reports.some(r => r.sha7 === sha7)) continue;
+      try {
+        reports.push({ sha7, report: JSON.parse(readFileSync(file, 'utf8')) });
+      } catch {
+        // A broken report is skipped, not fatal.
+      }
     }
   }
+  if (!reports.length) return [];
   reports.sort((a, b) => String(a.report.generatedAt).localeCompare(String(b.report.generatedAt)));
   const rows = reports.map(({ sha7, report }, i) => {
     const sha = report.sha || sha7;

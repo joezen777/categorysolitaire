@@ -867,7 +867,8 @@ async function main() {
       }
 
       try {
-        deployHistory = collectDeployHistory(buildResult.worktreePath, branch.deployBranch);
+        deployHistory = collectDeployHistory(buildResult.worktreePath, branch.deployBranch, 'origin/main',
+          [join(rootDir, 'qa', 'card-runs', branch.deployBranch)]);
       } catch (historyError) {
         console.warn(`[deploy] Deploy history failed for ${branch.label}: ${historyError.message}`);
       }

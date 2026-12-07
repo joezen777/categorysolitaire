@@ -35,7 +35,7 @@ export async function openBrowser(config,profile,dir){
       context=await browser.newContext({viewport:{width:profile.width,height:profile.height},deviceScaleFactor:1,hasTouch:profile.mobile,isMobile:profile.mobile});
     }else{
       browser=await chromium.launch({headless:!config.headed});
-      context=await browser.newContext({viewport:{width:profile.width,height:profile.height},deviceScaleFactor:1,hasTouch:profile.mobile,isMobile:profile.mobile,recordVideo:config.video?{dir:join(dir,'video')}:undefined});
+      context=await browser.newContext({viewport:{width:profile.width,height:profile.height},deviceScaleFactor:profile.deviceScaleFactor??1,hasTouch:profile.mobile,isMobile:profile.mobile,...(profile.userAgent?{userAgent:profile.userAgent}:{}),recordVideo:config.video?{dir:join(dir,'video')}:undefined});
     }
     const page=await context.newPage();
     page.setDefaultTimeout(10000);page.setDefaultNavigationTimeout(30000);

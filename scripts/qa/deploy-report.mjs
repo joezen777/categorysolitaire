@@ -155,7 +155,7 @@ const lines = [`# Deploy QA: ${branch} @ ${sha7}`, '', `App: ${appUrl}`, `Genera
 for (const [group, stats] of Object.entries(report.card.stats || {})) {
   lines.push(`### ${group}`, '| Stat | Value |', '|---|---|', ...Object.entries(stats).map(([k, v]) => row(k, v)), '');
 }
-for (const [name, r] of [['Phone (390x844)', phone], ['Desktop (1440x900)', desktop]]) {
+for (const [name, r] of [['Phone (390x844)', report.phone], ['Desktop (1440x900)', report.desktop]]) {
   lines.push(`## App features: ${name}`, row('HTTP status', r.status).replace('| HTTP status |', '| HTTP status |'),
     `- loaded: ${r.loaded}${r.error ? ` (${r.error})` : ''}`, `- title: ${r.title ?? 'N/A'}`,
     `- horizontal overflow: ${r.horizontalOverflow ?? 'N/A'}`,

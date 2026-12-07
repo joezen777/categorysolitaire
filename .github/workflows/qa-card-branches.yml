@@ -1,0 +1,185 @@
+# QA player for the board's card branches (see qa/README.md "QA Card Branches workflow").
+# Lives on main only: schedule and workflow_dispatch always read the workflow file from the default branch,
+# whereas a pull_request trigger would need this file on every card branch (they are experiment evidence).
+# No AWS credentials, no Amplify, no board deploy.
+name: QA Card Branches
+
+on:
+  schedule:
+    - cron: '*/15 * * * *'
+  workflow_dispatch:
+    inputs:
+      branch:
+        description: 'Card branch (e.g. claude.vibe, kirocrew.auto.spec) or "all"'
+        required: true
+        default: all
+      viewport:
+        description: 'Device profile'
+        type: choice
+        options: [iphone-15-pro, desktop-1440]
+        default: iphone-15-pro
+
+permissions:
+  contents: read
+
+concurrency:
+  group: qa-card-branches
+  cancel-in-progress: false
+
+jobs:
+  plan:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    outputs:
+      matrix: ${{ steps.plan.outputs.matrix }}
+      runs: ${{ steps.plan.outputs.runs }}
+      has_runs: ${{ steps.plan.outputs.has_runs }}
+      updates: ${{ steps.plan.outputs.updates }}
+      has_updates: ${{ steps.plan.outputs.has_updates }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          sparse-checkout: |
+            scripts/qa
+            experiments
+            qa/card-qa-state.json
+      - id: plan
+        env:
+          GH_TOKEN: ${{ github.token }}
+          EVENT: ${{ github.event_name }}
+          BRANCH: ${{ inputs.branch }}
+          VIEWPORT: ${{ inputs.viewport }}
+        run: node scripts/qa/card-branches.mjs plan --event "$EVENT" --branch "${BRANCH:-all}" --viewport "${VIEWPORT:-iphone-15-pro}"
+
+  qa:
+    needs: plan
+    if: needs.plan.outputs.has_runs == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    permissions:
+      contents: read
+      pull-requests: write
+    strategy:
+      fail-fast: false
+      max-parallel: 4
+      matrix: ${{ fromJSON(needs.plan.outputs.matrix) }}
+    name: qa (${{ matrix.branch }})
+    env:
+      BRANCH: ${{ matrix.branch }}
+      DEPLOY_BRANCH: ${{ matrix.deployBranch }}
+      LABEL: ${{ matrix.label }}
+      SHA: ${{ matrix.sha }}
+      HARNESS_SHA: ${{ github.sha }}
+      VIEWPORT: ${{ matrix.viewport }}
+      RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+    steps:
+      - name: Check out QA harness (main)
+        uses: actions/checkout@v4
+        with:
+          path: harness
+      - name: Check out card under test (${{ matrix.sha }})
+        uses: actions/checkout@v4
+        with:
+          ref: ${{ matrix.sha }}
+          path: target
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - name: Install harness
+        working-directory: harness
+        run: |
+          npm ci --no-audit --no-fund
+          npx playwright install --with-deps chromium
+      - name: Build card app
+        id: build
+        continue-on-error: true
+        run: node harness/scripts/qa/card-build.mjs target
+      - name: Run QA player (DOM observer, ${{ matrix.viewport }})
+        id: qa
+        if: steps.build.outcome == 'success'
+        continue-on-error: true
+        env:
+          DIST: ${{ steps.build.outputs.dist }}
+        run: |
+          node harness/scripts/qa/static-server.mjs "$DIST" 4173 > server.log 2>&1 &
+          for _ in $(seq 1 30); do curl -sf http://127.0.0.1:4173/ > /dev/null && break; sleep 1; done
+          DEVICE_ARGS=()
+          if [ "$VIEWPORT" = "iphone-15-pro" ]; then DEVICE_ARGS=(--device iphone-15-pro); fi
+          set +e
+          node harness/scripts/qa-evaluate.mjs --url http://127.0.0.1:4173/ --observer dom "${DEVICE_ARGS[@]}" \
+            --games 1 --max-steps 500 --max-seconds 600 --output "$GITHUB_WORKSPACE/qa-report"
+          echo "exit=$?" >> "$GITHUB_OUTPUT"
+      - name: Summarise
+        if: always()
+        env:
+          BUILD: ${{ steps.build.outcome }}
+          QA_EXIT: ${{ steps.qa.outputs.exit }}
+        run: |
+          node harness/scripts/qa/card-summary.mjs --report qa-report --result "qa-result/$DEPLOY_BRANCH/result.json" \
+            --markdown summary.md --build "$BUILD" --qa-exit "$QA_EXIT"
+          cat summary.md >> "$GITHUB_STEP_SUMMARY"
+          echo "outcome=$(node -p "require('./qa-result/$DEPLOY_BRANCH/result.json').outcome")" >> "$GITHUB_OUTPUT"
+        id: summary
+      - name: Upload QA report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: qa-report-${{ matrix.deployBranch }}
+          path: |
+            qa-report
+            summary.md
+            server.log
+          retention-days: 14
+          if-no-files-found: ignore
+      - name: Upload result for the recorder
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: qa-result-${{ matrix.deployBranch }}
+          path: qa-result/${{ matrix.deployBranch }}
+          retention-days: 3
+      - name: Comment on the merged PR
+        if: always() && matrix.pr
+        continue-on-error: true
+        env:
+          GH_TOKEN: ${{ github.token }}
+          PR: ${{ matrix.pr }}
+        run: gh pr comment "$PR" --repo "$GITHUB_REPOSITORY" --body-file summary.md
+      - name: Fail on harness crash
+        if: steps.summary.outputs.outcome == 'HARNESS_ERROR'
+        run: |
+          echo "::error::QA harness crashed for $BRANCH (see summary and artifact)"
+          exit 1
+
+  record:
+    needs: [plan, qa]
+    if: always() && needs.plan.result == 'success' && (needs.plan.outputs.has_runs == 'true' || needs.plan.outputs.has_updates == 'true')
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: qa-result-*
+          path: qa-results-in
+      - name: Record state and board history rows
+        env:
+          RUNS: ${{ needs.plan.outputs.runs }}
+          UPDATES: ${{ needs.plan.outputs.updates }}
+          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+        run: node scripts/qa/card-branches.mjs record --runs "$RUNS" --updates "$UPDATES" --results qa-results-in --run-url "$RUN_URL"
+      - name: Commit to main ([skip ci], no board deploy)
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "github-actions[bot]@users.noreply.github.com"
+          git add qa/card-qa-state.json qa/card-runs
+          if git diff --cached --quiet; then echo "nothing to record"; exit 0; fi
+          git commit -q -m "[tokens-est:0] [kind:qa] record card QA state (run ${{ github.run_id }}) [skip ci]"
+          for i in 1 2 3 4; do
+            git push origin HEAD:main && exit 0
+            sleep $((i * 5)); git pull --rebase -q origin main
+          done
+          echo "::error::could not push QA state to main"; exit 1
