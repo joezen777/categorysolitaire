@@ -26,7 +26,7 @@
       "deployedAt": null,
       "decision": "unchanged",
       "reason": "tip dd1b7fa already recorded",
-      "checkedAt": "2026-12-08T01:29:38.770Z"
+      "checkedAt": "2026-12-08T01:48:59.463Z"
     },
     "claude.cli.opus-5-5.spec": {
       "tip": "78bb4f998d42fb07c4865fc375d613a01da461d2",
@@ -56,7 +56,7 @@
       "deployedAt": null,
       "decision": "frozen",
       "reason": "pinned to 78bb4f9",
-      "checkedAt": "2026-12-08T01:29:38.770Z"
+      "checkedAt": "2026-12-08T01:48:59.463Z"
     },
     "claude.cli.opus-5-5.steering": {
       "tip": "d35402f3a954678ec205c5eb55dde49d15ec4142",
@@ -86,7 +86,7 @@
       "deployedAt": null,
       "decision": "frozen",
       "reason": "pinned to d35402f",
-      "checkedAt": "2026-12-08T01:29:38.770Z"
+      "checkedAt": "2026-12-08T01:48:59.463Z"
     },
     "claude.cli.opus-5-5.vibe": {
       "tip": "bb12a9284674922a807bf64bb5ba143f3be859de",
@@ -116,7 +116,7 @@
       "deployedAt": null,
       "decision": "frozen",
       "reason": "pinned to bb12a92",
-      "checkedAt": "2026-12-08T01:29:38.770Z"
+      "checkedAt": "2026-12-08T01:48:59.463Z"
     },
     "claude.cli.sonnet-5-5.spec": {
       "tip": "7ad76dfb54e69b90db5ef63e92fe278d90565c11",
@@ -146,7 +146,7 @@
       "deployedAt": null,
       "decision": "frozen",
       "reason": "pinned to 7ad76df",
-      "checkedAt": "2026-12-08T01:29:38.770Z"
+      "checkedAt": "2026-12-08T01:48:59.463Z"
     },
     "claude.cli.sonnet-5-5.steering": {
       "tip": "649c5f574537c32547defc16c5dcdc61b2c72283",
@@ -176,7 +176,7 @@
       "deployedAt": null,
       "decision": "frozen",
       "reason": "pinned to 649c5f5",
-      "checkedAt": "2026-12-08T01:29:38.770Z"
+      "checkedAt": "2026-12-08T01:48:59.463Z"
     },
     "claude.cli.sonnet-5-5.vibe": {
       "tip": "f3176514dd0df6e5ee36ae319df8e359f15aa5c1",
@@ -204,7 +204,7 @@
       "deployedAt": null,
       "decision": "frozen",
       "reason": "pinned to f317651",
-      "checkedAt": "2026-12-08T01:29:38.770Z"
+      "checkedAt": "2026-12-08T01:48:59.463Z"
     },
     "claude.vibe": {
       "tip": "16e15a63e0a216c7168d52aec2ce16cab602ddae",
@@ -232,7 +232,7 @@
       "deployedAt": null,
       "decision": "unchanged",
       "reason": "tip 16e15a6 already recorded",
-      "checkedAt": "2026-12-08T01:29:38.770Z"
+      "checkedAt": "2026-12-08T01:48:59.463Z"
     },
     "codex.vibe": {
       "tip": "4488b22aa9e6ee55f7a51774dad9b4fac20a9a4b",
@@ -260,7 +260,7 @@
       "deployedAt": null,
       "decision": "unchanged",
       "reason": "tip 4488b22 already recorded",
-      "checkedAt": "2026-12-08T01:29:38.770Z"
+      "checkedAt": "2026-12-08T01:48:59.463Z"
     },
     "develop.kiro.vibe": {
       "tip": "6371064ab7be4f2e43b23172351fd01ec74c9cf9",
@@ -288,7 +288,7 @@
       "deployedAt": null,
       "decision": "unchanged",
       "reason": "tip 6371064 already recorded",
-      "checkedAt": "2026-12-08T01:29:38.770Z"
+      "checkedAt": "2026-12-08T01:48:59.463Z"
     },
     "gemini.antigravity.vibe": {
       "tip": "096980cf21de959c51ed477cfc69c81cf32292ea",
@@ -315,7 +315,7 @@
       "deployedAt": null,
       "decision": "unchanged",
       "reason": "tip 096980c already recorded",
-      "checkedAt": "2026-12-08T01:29:38.770Z"
+      "checkedAt": "2026-12-08T01:48:59.463Z"
     },
     "kirocrew.auto.spec": {
       "tip": "1fb4353a05157eb1916545aa594ee9437884f7ff",
@@ -345,7 +345,7 @@
       "deployedAt": null,
       "decision": "frozen",
       "reason": "pinned to 1fb4353",
-      "checkedAt": "2026-12-08T01:29:38.770Z"
+      "checkedAt": "2026-12-08T01:48:59.463Z"
     }
   },
   "tags": {
@@ -1244,5 +1244,5 @@
       "tokensRecomputedAt": "2026-12-08T01:02:43.781Z"
     }
   },
-  "updatedAt": "2026-12-08T01:29:38.770Z"
+  "updatedAt": "2026-12-08T01:48:59.463Z"
 }
