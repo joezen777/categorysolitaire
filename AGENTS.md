@@ -30,8 +30,15 @@ Rules for anyone (human or AI agent) changing code in this repository. This file
 
 ## Commits (required)
 - **Commit after every completed task.** One task, one commit. Do not batch several tasks into one commit and do not leave finished work uncommitted.
-- **Prefix every commit message with the tokens used for that task:** `[tokens-est:N] [kind:<setup|implementation|docs|fix|test|...>] message`. N is your best estimate of the tokens the task consumed (include sub-agents). If you truly cannot estimate it, write `[tokens-est:unknown]`; never invent a precise-looking number.
+- **Start every commit subject with `<tokens>_<description>`.**
+  - `<tokens>` is your best estimate of the tokens used for **that commit's task alone**, including sub-agents. It is NOT a running total. Digits only: no commas, no `k`, no decimals.
+  - If you cannot estimate it, write `unknown_<description>`. Never invent a precise-looking number.
+  - `<description>` is lowercase words joined by underscores or hyphens.
+  - Example: `12000_add_hint_button`
+  - Optional, after the description: `[kind:<setup|implementation|docs|fix|test|...>]`, then `[skip ci]`. Example: `12000_add_hint_button [kind:implementation]`
 - Add `[skip ci]` only to commits that must not trigger a workflow or a deploy.
+- Merge, revert, `fixup!` and `squash!` commits need no prefix. The board reads both forms: `<tokens>_<description>` is the standard going forward, and the older `[tokens-est:N] [kind:...] message` (or `[tokens-est:unknown]`) form is still read and accepted, so existing commits never need rewriting.
+- A `commit-msg` hook rejects subjects without the prefix. Install it once per clone: `sh scripts/hooks/install.sh` on a `main` checkout, or on an app-branch checkout `git fetch origin main && git show origin/main:scripts/hooks/commit-msg > "$(git rev-parse --git-common-dir)/hooks/commit-msg" && chmod +x "$(git rev-parse --git-common-dir)/hooks/commit-msg"`. Never bypass it with `--no-verify`.
 
 ## Never commit
 Secrets, access keys, AWS account numbers or email addresses.

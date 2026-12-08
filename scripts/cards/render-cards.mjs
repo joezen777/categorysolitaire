@@ -6,6 +6,8 @@
 // Flip: phone portrait = front, phone landscape = back (CSS media query + matchMedia fallback);
 //       elsewhere click/tap/Enter on the flip button or the card. prefers-reduced-motion = no rotation animation.
 
+import { coverageText, sourceMixText } from '../lib/commit-tokens.mjs';
+
 export const esc = value => String(value ?? '')
   .replaceAll('&', '&amp;').replaceAll('<', '&lt;').replaceAll('>', '&gt;').replaceAll('"', '&quot;').replaceAll("'", '&#39;');
 
@@ -53,10 +55,12 @@ function statCells(row) {
 
 function tokenCell(t) {
   if (!t) return na('no commit data');
-  const parts = `${t.tagged} tagged, ${t.unknown} [tokens-est:unknown], ${t.untagged} without a tag`;
-  if (t.sum === null) return cell('N/A', `No [tokens-est:N] on any commit in this range (${parts})`, 'na');
-  const partial = t.unknown + t.untagged > 0;
-  return cell(`${esc(num(t.sum))}${partial ? '†' : ''}`, `Sum of [tokens-est:N] over this row's commits: ${parts}`);
+  if (t.taskCommits === undefined) return na('token fields predate parser v2; rebuild the card data');
+  const coverage = coverageText(t);
+  const mix = sourceMixText(t);
+  if (t.sum === null) return cell('N/A', `N/A: no token record. ${coverage}. Sources: ${mix}`, 'na');
+  if (t.lowerBound) return cell(`${esc(num(t.sum))}†`, `Lower bound: ${coverage}. Sum of the ${t.counted} recorded estimate${t.counted === 1 ? '' : 's'}. Sources: ${mix}`);
+  return cell(esc(num(t.sum)), `Sum of per-commit estimates: ${coverage}. Sources: ${mix}`);
 }
 
 function qaCells(qa) {
@@ -75,7 +79,7 @@ export const COLUMNS = [
   ['HASH', 'Tagged commit (abbreviated)'], ['TAG', 'Tag name (after <app-branch>/)'],
   ...STATS.map(s => [s.abbr, s.label]),
   ['CMTS', 'Commits in this row\'s range'], ['CHRN', 'Churn: lines added + deleted in the range'], ['DAYS', 'Days from the first to the last commit in the range'],
-  ['TOKENS', 'Tokens from [tokens-est:N] commit tags in the range (author estimates)'], ['FEAT', 'Merges from feature/ branches'], ['HFX', 'Merges from hotfix/ branches'],
+  ['TOKENS', 'Sum of per-commit token estimates in the range (author estimates: <tokens>_ prefix, [tokens-est:N] or [~Nk tokens]); † = lower bound, some commits have no token record'], ['FEAT', 'Merges from feature/ branches'], ['HFX', 'Merges from hotfix/ branches'],
   ['QA', 'QA player outcome (iPhone 15 Pro)'], ['ACTS', 'QA actions'], ['SECS', 'QA duration (s)'], ['FIND', 'QA confirmed findings'], ['PGER', 'QA page errors'], ['WIN', 'QA valid observed win'],
 ];
 
@@ -104,11 +108,11 @@ export function renderRow(row) {
 
 function totalsRow(rows) {
   const sum = f => rows.reduce((s, r) => s + (f(r) || 0), 0);
-  const tagged = sum(r => r.tokens?.tagged), missing = sum(r => (r.tokens?.unknown || 0) + (r.tokens?.untagged || 0));
+  const tagged = sum(r => r.tokens?.counted), missing = sum(r => r.tokens?.missing);
   const tokens = rows.some(r => r.tokens?.sum !== null) ? `${num(sum(r => r.tokens?.sum))}${missing ? '†' : ''}` : 'N/A';
   return `<tr class="totals"><th scope="row" colspan="2">TAG TOTALS</th><td colspan="${STATS.length}" class="na">stats are per version</td>
     <td>${num(sum(r => r.commits))}</td><td>${num(sum(r => r.churn))}</td><td>${num(Math.round(sum(r => r.days) * 10) / 10)}</td>
-    <td title="${tagged} tagged commits; ${missing} unknown or untagged">${tokens}</td><td>${num(sum(r => r.merges?.feature))}</td><td>${num(sum(r => r.merges?.hotfix))}</td><td colspan="6"></td></tr>`;
+    <td title="${tagged} commits with a token record; ${missing} without one${missing ? ' (total is a lower bound)' : ''}">${tokens}</td><td>${num(sum(r => r.merges?.feature))}</td><td>${num(sum(r => r.merges?.hotfix))}</td><td colspan="6"></td></tr>`;
 }
 
 // Portrait backs split the record into three bands (each repeats HASH and TAG) so it fits a 5:7 card;
@@ -143,6 +147,16 @@ function kindsOf(card) {
   return Object.entries(kinds).sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0]));
 }
 
+/** Visible per-row token coverage under the record (the TOKENS cell's tooltip says the same). */
+export function tokenNotes(rows) {
+  const notes = (rows || []).filter(r => r.tokens && r.tokens.taskCommits !== undefined).map(r => {
+    const t = r.tokens;
+    const value = t.sum === null ? 'N/A (no token record)' : `${num(t.sum)}${t.lowerBound ? ' is a lower bound' : ''}`;
+    return `<b>${esc(r.name)}</b>: ${esc(value)} — ${esc(coverageText(t))}; sources: ${esc(sourceMixText(t))}.`;
+  });
+  return notes.length ? `<p class="legend token-note">TOKENS · ${notes.join(' · ')}</p>` : '';
+}
+
 function scoreboard(card) {
   const kinds = kindsOf(card).slice(0, 6);
   if (!kinds.length) return `<div class="scoreboard"><h5>Commit-kind scoreboard</h5><p class="sb-empty">No [kind:x] tags on the tagged commits.</p></div>`;
@@ -154,11 +168,11 @@ function scoreboard(card) {
 export function triviaFact(card) {
   const rows = card.rows || [];
   if (!rows.length) return `${card.label} has no tagged version yet, so its record is still blank.`;
-  const all = rows.reduce((a, r) => ({ commits: a.commits + r.commits, tagged: a.tagged + (r.tokens?.tagged || 0), tokens: a.tokens + (r.tokens?.sum || 0), churn: a.churn + r.churn }), { commits: 0, tagged: 0, tokens: 0, churn: 0 });
+  const all = rows.reduce((a, r) => ({ commits: a.commits + (r.tokens?.taskCommits ?? r.commits), tagged: a.tagged + (r.tokens?.counted || 0), tokens: a.tokens + (r.tokens?.sum || 0), churn: a.churn + r.churn }), { commits: 0, tagged: 0, tokens: 0, churn: 0 });
   const top = kindsOf(card)[0];
-  if (!all.tagged) return `None of the ${all.commits} commit${all.commits === 1 ? '' : 's'} behind ${card.label}'s tagged version${rows.length > 1 ? 's' : ''} carry a token estimate: ${num(all.churn)} lines of churn arrived before the [tokens-est] habit began.`;
+  if (!all.tagged) return `None of the ${all.commits} commit${all.commits === 1 ? '' : 's'} behind ${card.label}'s tagged version${rows.length > 1 ? 's' : ''} carry a token estimate: ${num(all.churn)} lines of churn arrived with no token record.`;
   const per = Math.round(all.tokens / Math.max(1, all.churn) * 10) / 10;
-  return `${all.tagged} of ${all.commits} commits carry token estimates: ${num(all.tokens)} tokens, ${per} per changed line.${top ? ` Top kind: ${top[0]} (${top[1]}).` : ''}`;
+  return `${all.tagged} of ${all.commits} commits carry token estimates: ${num(all.tokens)}${all.tagged < all.commits ? '+' : ''} tokens, ${per} per changed line.${top ? ` Top kind: ${top[0]} (${top[1]}).` : ''}`;
 }
 
 // Two-tone mascots for the cartoon box (inline, no external assets).
@@ -202,8 +216,8 @@ export function renderProcessStats(process, legacy = false) {
   const s = process.first && process.last ? Date.parse(process.last) - Date.parse(process.first) : null;
   const sinceBase = process.baseTime && process.last ? Date.parse(process.last) - Date.parse(process.baseTime) : null;
   const tokenText = process.tokensEst === null
-    ? `Tokens: N/A — ${legacy ? 'commits predate the [tokens-est:N] convention; no usage was recorded' : 'no [tokens-est:N] tags on these commits'}`
-    : `Tokens (commit tags, author estimates): ${process.tokensEst.toLocaleString('en-US')} over ${process.taggedCommits}/${process.commits} commits`;
+    ? `Tokens: N/A — ${legacy ? 'commits predate the token conventions; no usage was recorded' : 'no token record (<tokens>_, [tokens-est:N] or [~Nk tokens]) on these commits'}`
+    : `Tokens (commit tags, author estimates): ${process.tokensEst.toLocaleString('en-US')} over ${process.taggedCommits}/${process.commits} commits${process.taggedCommits < process.commits ? ' (lower bound)' : ''}`;
   const timeText = s === null ? 'Time: N/A'
     : process.commits > 1
       ? `Commit span: ${span(s)} first→last; ${span(sinceBase)} from base ${process.base}`
@@ -261,7 +275,8 @@ export function renderCard(card) {
    </header>
    <h4 class="bk-title">Complete Tagged-Version Record</h4>
    <div class="record-wrap" tabindex="0" role="region" aria-label="${esc(card.label)} stats by tag">${renderStatTable(rows)}<div class="bands">${renderStatBands(rows)}</div></div>
-   <p class="legend">Rows: one per tag, oldest first; each covers the commits since the previous tag (first row: since the fork from main). — = N/A (hover for why) · * = post-hoc value · † = some commits have no token estimate.</p>
+   <p class="legend">Rows: one per tag, oldest first; each covers the commits since the previous tag (first row: since the fork from main). — = N/A (hover for why) · * = post-hoc value · † = lower bound: some commits have no token record.</p>
+   ${tokenNotes(rows)}
    <div class="bk-bottom">
     ${scoreboard(card)}
     <div class="cartoon">${mascot(card.mascot)}<p>${esc(triviaFact(card))}</p></div>

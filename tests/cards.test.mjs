@@ -60,19 +60,19 @@ describe('tag-range token summing', () => {
     expect(parseTokens('[tokens-est:unknown] [kind:docs] x')).toBe('unknown');
     expect(parseTokens('Merge pull request #3 from o/feature/a')).toBeNull();
   });
-  it('counts each commit once and keeps unknown/untagged separate', () => {
+  it('counts each commit once and keeps unknown/missing separate', () => {
     const c = (sha, subject) => ({ sha, parents: ['p'], authorDate: '2026-12-01T00:00:00Z', subject });
     const s = summarizeRange([c('a', '[tokens-est:100] [kind:fix] a'), c('a', '[tokens-est:100] [kind:fix] a'), c('b', '[tokens-est:unknown] b'), c('d', 'plain')]);
-    expect(s).toMatchObject({ commits: 3, tokens: { sum: 100, tagged: 1, unknown: 1, untagged: 1 }, kinds: { fix: 1 } });
+    expect(s).toMatchObject({ commits: 3, tokens: { sum: 100, counted: 1, unknown: 1, missing: 2, lowerBound: true }, kinds: { fix: 1 } });
     expect(summarizeRange([c('x', 'plain')]).tokens.sum).toBeNull();
   });
   // Real history: kirocrew.auto.spec/first, range = merge-base(tag, origin/main)..tag (17 commits).
   // Hand check: 20000+3000+12000+300+7000+6000+9000+16000+14000+6000 = 93,300 over 10 tagged commits;
-  // 7 untagged (1 octopus merge, 3 crew commits, 3 [skip ci] setup commits).
+  // 1 octopus merge (not counted) + 6 missing (3 crew commits, 3 [skip ci] setup commits). See commit-tokens.test.mjs.
   it.skipIf(!hasRef('kirocrew.auto.spec/first') || !hasRef('origin/main'))('sums the real kirocrew.auto.spec/first range', async () => {
     const app = loadApps().find(a => a.branch === 'kirocrew.auto.spec');
     const [row] = await buildCardRows(app, { git, offline: true });
-    expect(row).toMatchObject({ name: 'first', sha7: '1fb4353', commits: 17, tokens: { sum: 93300, tagged: 10, unknown: 0, untagged: 7 } });
+    expect(row).toMatchObject({ name: 'first', sha7: '1fb4353', commits: 17, tokens: { sum: 93300, counted: 10, unknown: 0, missing: 6, merges: 1 } });
     expect(row.merges).toMatchObject({ feature: 0, hotfix: 0 });
     expect(row.metrics.sloc).toBe(2970); // frozen results.json value at the frozenRef
   });
@@ -81,7 +81,7 @@ describe('tag-range token summing', () => {
   it.skipIf(!hasRef('claude.cli.sonnet-5-5.vibe/first'))('sums the real claude.cli.sonnet-5-5.vibe/first range', async () => {
     const app = loadApps().find(a => a.branch === 'claude.cli.sonnet-5-5.vibe');
     const [row] = await buildCardRows(app, { git, offline: true });
-    expect(row).toMatchObject({ commits: 11, tokens: { sum: 26400, tagged: 11, unknown: 0, untagged: 0 } });
+    expect(row).toMatchObject({ commits: 11, tokens: { sum: 26400, counted: 11, unknown: 0, missing: 0 } });
   });
   it('uses (previous tag .. tag] for later rows and caches by tag + sha + range start', async () => {
     const commits = {
@@ -107,6 +107,13 @@ describe('tag-range token summing', () => {
     expect(rows.map(r => [r.name, r.commits, r.tokens.sum, r.merges.hotfix])).toEqual([['first', 1, 10, 0], ['v2', 3, 12, 1]]);
     await buildCardRows(app, { git: fakeGit, measure, cache });
     expect(measured).toBe(2);
+    // An older parser version in the cache: token fields are recomputed once, stats are NOT re-measured.
+    cache['app.vibe/first'] = { ...cache['app.vibe/first'], tokenParser: 1, row: { ...cache['app.vibe/first'].row, tokens: { sum: 0, tagged: 0 } } };
+    const again = await buildCardRows(app, { git: fakeGit, measure, cache });
+    expect(measured).toBe(2);
+    expect(again[0].tokens).toMatchObject({ sum: 10, counted: 1, parser: 2 });
+    expect(again[0].metrics).toEqual({ sloc: 1 });
+    expect(cache['app.vibe/first'].tokenParser).toBe(2);
   });
 });
 
@@ -161,7 +168,7 @@ describe('card rendering', () => {
   const row = {
     tag: 'x/first', name: 'first', sha: 'abcdef1234', sha7: 'abcdef1', date: '2026-10-14T00:00:00Z', from: 'f0f0f0f',
     metrics: { sloc: 1200, tsErrors: null }, naReasons: { tsErrors: 'JavaScript project' }, marked: ['sloc'],
-    commits: 3, churn: 40, days: 0.2, tokens: { sum: 900, tagged: 2, unknown: 0, untagged: 1 }, kinds: { fix: 2 },
+    commits: 3, churn: 40, days: 0.2, tokens: { sum: 900, counted: 2, missing: 1, unknown: 0, merges: 0, taskCommits: 3, sources: { 'tokens-est': 2, none: 1 }, lowerBound: true, missingShas: ['ccc0000'], warnings: [] }, kinds: { fix: 2 },
     merges: { feature: 1, hotfix: 0, prLookup: true, lookupErrors: 0 },
     qa: { outcome: 'INCOMPLETE', stop: 'POLICY_EXHAUSTED', actions: 22, seconds: 26.3, findings: 1, pageErrors: 0, win: false },
   };
@@ -173,6 +180,7 @@ describe('card rendering', () => {
     expect(html).toContain('1,200*');
     expect(html).toContain('N/A: JavaScript project');
     expect(html).toContain('900†');
+    expect(html).toContain('Lower bound: 1 of 3 commits has no token record');
     expect(html).toContain('>INC<');
     expect(html).toContain('not run');
     expect(html).toContain('TAG TOTALS');
@@ -186,7 +194,8 @@ describe('card rendering', () => {
     for (const text of ['class="face front"', 'class="face back"', '@media (orientation:landscape)', 'matchMedia', 'prefers-reduced-motion',
       'aria-pressed="false"', 'Show backs', 'sessionStorage', `--p:${app.theme.primary}`, 'screenshots/cards/x/phone.png', 'Complete Tagged-Version Record']) expect(html).toContain(text);
     expect(html).not.toMatch(/<script[^>]+src=|<link[^>]+href=["']http|<img[^>]+src=["']https?:/i);
-    expect(triviaFact({ label: 'X', rows: [row] })).toContain('2 of 3 commits');
+    expect(triviaFact({ label: 'X', rows: [row] })).toContain('2 of 3 commits carry token estimates: 900+ tokens');
+    expect(html).toContain('TOKENS · <b>first</b>: 900 is a lower bound — 1 of 3 commits has no token record; sources: 2 [tokens-est:N], 1 no token record.');
   });
 });
 
@@ -221,6 +230,6 @@ describe('frozen metrics', () => {
   });
   it('logRange parses git records', () => {
     const out = logRange(() => 'aaa\x1fbbb ccc\x1f2026-01-01T00:00:00Z\x1fMerge x\x1e\n', 'r');
-    expect(out).toEqual([{ sha: 'aaa', parents: ['bbb', 'ccc'], authorDate: '2026-01-01T00:00:00Z', subject: 'Merge x' }]);
+    expect(out).toEqual([{ sha: 'aaa', parents: ['bbb', 'ccc'], authorDate: '2026-01-01T00:00:00Z', subject: 'Merge x', body: '' }]);
   });
 });
