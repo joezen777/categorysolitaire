@@ -1,7 +1,7 @@
 {
   "variant": "agentcore-browser",
   "format_version": 1,
-  "harness_version": "1.1.0",
+  "harness_version": "1.2.0",
   "game": "Category Solitaire",
   "description": "Playwright evaluator loop (scripts/qa-evaluate.mjs + scripts/qa/oracle.mjs) with the browser in Amazon Bedrock AgentCore Browser and the board read by a Bedrock vision model. The runner (kirazygamecreator scripts/agentcore-qa/) hosts it in AgentCore Runtime; everything about the game lives here and in scripts/qa/.",
   "observer": {

@@ -3,7 +3,7 @@ import {describe,it,expect} from 'vitest';
 import {existsSync,mkdtempSync,readFileSync} from 'node:fs';
 import {tmpdir} from 'node:os';
 import {join} from 'node:path';
-import {loadHarness,fill,extractJson,scalePoints,makeObserver,PROMPT_SLOTS,HARNESS_DIR} from '../qa-harness-agentcore-browser/bedrock-observer.mjs';
+import {loadHarness,fill,extractJson,repairPoints,scalePoints,makeObserver,PROMPT_SLOTS,HARNESS_DIR} from '../qa-harness-agentcore-browser/bedrock-observer.mjs';
 import {buildConfig} from '../qa-harness-agentcore-browser/run.mjs';
 
 const harness=loadHarness();
@@ -82,14 +82,32 @@ describe('Bedrock observer', () => {
     expect(obs.usage).toMatchObject({calls:1,inputTokens:1500,outputTokens:400,failures:0});
     expect(JSON.parse(readFileSync(join(dir,'0000.png.provider.json'),'utf8')).usage.inputTokens).toBe(1500);
   });
-  it('re-asks once on unparseable JSON, counts the retry, and fails after json_retries', async () => {
+  it('repairs only a dropped point bracket (the systematic Qwen3-VL slip), nothing else', () => {
+    const bad='{"foundations":[{"point": [480, 280,\n      "empty": true}]}';
+    const r=repairPoints(bad);
+    expect(r.repairs).toBe(1);
+    expect(extractJson(r.text).foundations[0]).toEqual({point:[480,280],empty:true});
+    expect(repairPoints('{"point": [1, 2, 3]}').repairs).toBe(0);
+    expect(repairPoints('{"values": [1, 2,\n "x": 1}').repairs).toBe(0);
+    expect(repairPoints('{"point": [1, 2], "x": 1}').repairs).toBe(0);
+  });
+  it('uses the repair without a re-ask and counts it', async () => {
+    class Command{constructor(input){this.input=input;}}
+    const text='{"boardVisible":false,"winClaim":false,"columns":[],"foundations":[{"point": [480, 280,\n "empty": true,"category":null,"count":null,"total":null,"top":null}],"stock":{},"waste":{},"controls":[],"warnings":[]}';
+    const obs=makeObserver({harness,client:{send:async()=>({output:{message:{content:[{text}]}}})},Command});
+    const o=await obs.observeImage(Buffer.from('x'),{},profile,join(mkdtempSync(join(tmpdir(),'agentcore-rep-')),'0001.png'));
+    expect(o.boardVisible).toBe(false);
+    expect(obs.usage).toMatchObject({calls:1,jsonRepairs:1,jsonRetries:0});
+  });
+  it('re-asks with a corrective follow-up turn on other bad JSON, and fails after json_retries', async () => {
     class Command{constructor(input){this.input=input;}}
     const replies=['{"boardVisible": [1, 2,}','{"boardVisible":false,"winClaim":false,"columns":[],"foundations":[],"stock":{},"waste":{},"controls":[],"warnings":[]}'];
-    let n=0;const client={send:async()=>({usage:{inputTokens:10,outputTokens:5},output:{message:{content:[{text:replies[n++]}]}}})};
+    const sent=[];let n=0;const client={send:async cmd=>{sent.push(cmd.input.messages.map(m=>m.role));return {usage:{inputTokens:10,outputTokens:5},output:{message:{content:[{text:replies[n++]}]}}};}};
     const dir=mkdtempSync(join(tmpdir(),'agentcore-retry-'));
     const obs=makeObserver({harness,client,Command});
     const o=await obs.observeImage(Buffer.from('x'),{},profile,join(dir,'0001.png'));
     expect(o.boardVisible).toBe(false);
+    expect(sent).toEqual([['user'],['user','assistant','user']]);
     expect(obs.usage).toMatchObject({calls:2,jsonRetries:1,inputTokens:20});
     expect(existsSync(join(dir,'0001.png.provider-retry1.json'))).toBe(true);
     const bad=makeObserver({harness,client:{send:async()=>({output:{message:{content:[{text:'{"a":[1,}'}]}}})},Command});

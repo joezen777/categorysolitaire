@@ -28,11 +28,21 @@ export function fill(template,values){
   return template.replace(PLACEHOLDER,(_,k)=>{if(!(k in values))throw new Error(`unknown placeholder {{${k}}}`);return String(values[k]);}).split(/\s+/).filter(Boolean).join(' ');
 }
 
-// Models sometimes wrap JSON in prose or ``` fences; take the outermost object. No repair: bad JSON is an error.
+// Models sometimes wrap JSON in prose or ``` fences; take the outermost object. Bad JSON is an error.
 export function extractJson(text){
   const s=String(text??'');const start=s.indexOf('{'),end=s.lastIndexOf('}');
   if(start<0||end<start)throw new Error('vision reply has no JSON object');
   return JSON.parse(s.slice(start,end+1));
+}
+
+// The ONE repair applied to a vision reply: a point is always exactly two numbers, so `"point": [x, y,` directly
+// followed by the next key can only be a dropped `]`. Qwen3-VL on Bedrock does this systematically (same coordinate,
+// same spot, at temperature 0). Returns {text, repairs}; anything else stays invalid and goes to the re-ask.
+const DROPPED_POINT_BRACKET=/("point"\s*:\s*\[\s*-?\d+(?:\.\d+)?\s*,\s*-?\d+(?:\.\d+)?)\s*,(\s*")/g;
+export function repairPoints(text){
+  let repairs=0;
+  const fixed=String(text??'').replace(DROPPED_POINT_BRACKET,(_,point,next)=>{repairs++;return `${point}],${next}`;});
+  return {text:fixed,repairs};
 }
 
 // Model coordinates are normalized 0..1000 on both axes; convert to CSS pixels of the viewport.
@@ -50,13 +60,12 @@ export async function bedrockClient(region){
 // (injected so tests run without AWS).
 export function makeObserver({harness,client,Command}){
   const o=harness.manifest.observer;
-  const usage={calls:0,inputTokens:0,outputTokens:0,failures:0,jsonRetries:0,latencyMs:0,modelId:o.model_id};
+  const usage={calls:0,inputTokens:0,outputTokens:0,failures:0,jsonRetries:0,jsonRepairs:0,latencyMs:0,modelId:o.model_id};
   const retries=Number.isInteger(o.json_retries)?o.json_retries:0;
-  async function call(image,prompt,config,path){
+  async function call(messages,config,path){
     const t=Date.now();usage.calls++;let data;
     try{
-      data=await client.send(new Command({modelId:config.model||o.model_id,
-        messages:[{role:'user',content:[{image:{format:'png',source:{bytes:image}}},{text:prompt}]}],
+      data=await client.send(new Command({modelId:config.model||o.model_id,messages,
         inferenceConfig:{maxTokens:o.max_tokens,temperature:o.temperature}}),{abortSignal:AbortSignal.timeout(config.inferenceMs||o.inference_ms)});
     }catch(e){usage.failures++;throw new Error(`Bedrock vision call failed: ${e.name||'Error'}: ${e.message}`);}
     finally{usage.latencyMs+=Date.now()-t;}
@@ -67,13 +76,22 @@ export function makeObserver({harness,client,Command}){
   }
   async function observeImage(image,config,profile,path){
     const prompt=fill(harness.prompt,{deck:JSON.stringify(DECK),width:profile.width,height:profile.height});
-    // Unparseable JSON (a dropped bracket) is a transcription slip, not a board reading: re-ask up to
-    // observer.json_retries times on the same screenshot; every attempt is counted and kept as evidence.
+    // Unparseable JSON is a transcription slip, not a board reading. First the one known repair (dropped point
+    // bracket, counted as jsonRepairs); if still invalid, a corrective re-ask (up to observer.json_retries): the
+    // model sees its own reply and the parse error. Re-sending the identical prompt at temperature 0 repeats the
+    // same slip, so the re-ask is a follow-up turn. Every attempt is counted and kept as evidence.
+    const messages=[{role:'user',content:[{image:{format:'png',source:{bytes:image}}},{text:prompt}]}];
     let parsed;
     for(let attempt=0;;attempt++){
-      const text=await call(image,prompt,config,`${path}.provider${attempt?`-retry${attempt}`:''}.json`);
-      try{parsed=extractJson(text);break;}
-      catch(e){if(attempt>=retries)throw new Error(`vision reply not valid JSON after ${attempt+1} attempt(s): ${e.message}`);usage.jsonRetries++;}
+      const text=await call(messages,config,`${path}.provider${attempt?`-retry${attempt}`:''}.json`);
+      let error;
+      try{parsed=extractJson(text);break;}catch(e){error=e;}
+      const {text:fixed,repairs}=repairPoints(text);
+      if(repairs){try{parsed=extractJson(fixed);usage.jsonRepairs+=repairs;break;}catch(e){error=e;}}
+      if(attempt>=retries)throw new Error(`vision reply not valid JSON after ${attempt+1} attempt(s): ${error.message}`);
+      usage.jsonRetries++;
+      messages.push({role:'assistant',content:[{text}]},
+        {role:'user',content:[{text:`That reply is not valid JSON (${error.message}). Reply with the complete corrected JSON object only, describing the same screenshot.`}]});
     }
     const raw=scalePoints(parsed,profile);
     await writeFile(`${path}.observation.json`,JSON.stringify(raw,null,2));
