@@ -248,7 +248,7 @@ export function renderCard(card) {
   const tip = card.commit ? String(card.commit).slice(0, 7) : null;
   return `<div class="slide">
 <article class="tcard" id="card-${esc(card.deployBranch)}" data-card="${esc(card.deployBranch)}" style="${themeStyle(card.theme)}" aria-label="${esc(card.label)} card">
- <div class="tcard-inner">
+ <div class="side side-front">
   <section class="face front" aria-label="Card front">
    <span class="corner c-tr" aria-hidden="true"></span><span class="corner c-bl" aria-hidden="true"></span>
    <div class="photo">
@@ -264,6 +264,8 @@ export function renderCard(card) {
     <button type="button" class="flip" aria-label="Flip ${esc(card.label)} card to the back">Flip ↻</button>
    </footer>
   </section>
+ </div>
+ <div class="side side-back">
   <section class="face back" aria-label="Card back">
    <header class="bk-head">
     <div class="bk-num">${n}</div>
@@ -297,33 +299,40 @@ export function renderCard(card) {
 </div>`;
 }
 
-// Orientation drives the side on EVERY device: portrait window/screen = card fronts, landscape = card backs.
-// Common landscape rules (phone and desktop): the back is the default face, the wide table replaces the bands.
+// Orientation picks the side on EVERY device: portrait = the FRONT block, landscape = the BACK block.
+// They are two separate blocks with their own layouts; CSS only chooses which one is displayed (nothing is reshaped).
 const LANDSCAPE_COMMON = `
- .tcard .tcard-inner{transform:rotateY(180deg)}
- .tcard.flipped .tcard-inner{transform:rotateY(0deg)}
- .front .photo .art{object-fit:contain;background:#111}
- .back{font-size:11px}
+ .tcard .side-front{display:none;max-width:440px;margin:0 auto}
+ .tcard .side-back{display:block;aspect-ratio:auto}
+ .back{position:relative;inset:auto;overflow:visible;font-size:11px}
  .record.wide{display:table}
  .bands{display:none}
 `;
-// Short landscape screens (phones turned sideways): one full-viewport card per swipe.
+// Short landscape screens (phones turned sideways): one full-viewport back per swipe.
 const PHONE_LANDSCAPE_RULES = `
  .board{display:flex;overflow-x:auto;scroll-snap-type:x mandatory;gap:12px;padding:0 4px 8px;grid-template-columns:none}
  .slide{flex:0 0 calc(100vw - 32px);scroll-snap-align:center;height:calc(100svh - 44px)}
- .tcard{aspect-ratio:auto;height:100%;width:100%}
+ .tcard{height:100%}
+ .tcard .side-back{height:100%}
+ .tcard .side-front{width:auto;height:100%;aspect-ratio:5/7}
+ .back{position:absolute;inset:0;overflow-y:auto;padding:5px 7px 4px}
  .record-wrap{max-height:62%}
  header.page-head{margin-bottom:4px}
  header.page-head p{display:none}
  .flip-all{display:none}
 `;
-// Tall-enough landscape windows (desktops, tablets): one wide landscape card per row.
+// Tall-enough landscape windows (desktops, tablets): each back is one wide card spanning the row.
 const DESKTOP_LANDSCAPE_RULES = `
- .board{grid-template-columns:minmax(0,1fr);justify-items:center;gap:22px}
- .slide{width:100%;max-width:1320px}
- .tcard{aspect-ratio:auto;height:clamp(440px,31vw,520px)}
- .front{padding:2% 31% 0}
+ .slide{grid-column:1 / -1;justify-self:center;width:100%;max-width:1320px}
+ .slide:has(.tcard[data-side="front"]){grid-column:auto;max-width:none}
  .record-wrap{max-height:none}
+`;
+// Manual overrides (desktop toggle / per-card flip) set data-side; they beat the orientation default in either orientation.
+const FORCED_SIDE_RULES = `
+.tcard[data-side="front"] .side-front{display:block}
+.tcard[data-side="front"] .side-back{display:none}
+.tcard[data-side="back"] .side-front{display:none}
+.tcard[data-side="back"] .side-back{display:block}
 `;
 
 export const CARD_CSS = `
@@ -335,11 +344,14 @@ header.page-head{text-align:center;margin-bottom:14px}header.page-head h1{font:9
 header.page-head p{font-size:11px;color:#c9ccd3;margin-top:4px}
 .board{display:grid;grid-template-columns:repeat(auto-fill,minmax(320px,1fr));gap:26px 22px;align-items:start}
 .slide{min-width:0}
-.tcard{position:relative;aspect-ratio:5/7;width:100%;perspective:1600px;color:var(--ink);container-type:inline-size}
-.tcard-inner{position:relative;width:100%;height:100%;transform-style:preserve-3d;transition:transform .7s cubic-bezier(.2,.7,.2,1)}
-.tcard.flipped .tcard-inner{transform:rotateY(180deg)}
-.face{position:absolute;inset:0;backface-visibility:hidden;-webkit-backface-visibility:hidden;border-radius:10px;overflow:hidden;box-shadow:0 10px 24px rgba(0,0,0,.45)}
-.back{transform:rotateY(180deg)}
+.tcard{position:relative;width:100%;color:var(--ink)}
+/* TWO DISTINCT SIDES per card, each with its own layout. Portrait card = front (5:7). The back is its own block. */
+.side{position:relative;width:100%;container-type:inline-size}
+.side-front{aspect-ratio:5/7}
+.side-back{display:none;aspect-ratio:5/7}
+.face{position:absolute;inset:0;border-radius:10px;overflow:hidden;box-shadow:0 10px 24px rgba(0,0,0,.45)}
+@keyframes side-in{from{transform:perspective(1400px) rotateY(-90deg);opacity:0}to{transform:none;opacity:1}}
+.side.swap{animation:side-in .45s cubic-bezier(.2,.7,.2,1)}
 /* FRONT: halftone border fading accent -> primary -> secondary, solid corner blocks, bevelled photo window */
 .front{background:radial-gradient(circle at 50% 50%,rgba(0,0,0,.2) 0 34%,transparent 36%) 0 0/7px 7px,linear-gradient(165deg,var(--a) 0%,var(--p) 52%,var(--s) 100%);padding:6.5% 6.5% 0;display:flex;flex-direction:column}
 .corner{position:absolute;width:18%;height:12%}.c-tr{top:0;right:0;background:var(--s);border-bottom-left-radius:2px}.c-bl{bottom:0;left:0;background:var(--a)}
@@ -372,9 +384,9 @@ header.page-head p{font-size:11px;color:#c9ccd3;margin-top:4px}
 .record.wide{display:none;font-size:clamp(5px,.8vw,11px)}.bands{display:grid;gap:3px}
 .record caption{caption-side:top;text-align:left;font:900 8.5px/1.2 var(--sans);text-transform:uppercase;letter-spacing:.5px;padding:2px 4px;background:var(--p);color:var(--t)}
 .record.band{width:100%;font-size:9px}
-.record{border-collapse:collapse;font:700 9.5px/1.25 var(--sans);font-variant-numeric:tabular-nums;white-space:nowrap;color:var(--ink);min-width:100%}
-.record th,.record td{padding:.2em .3em;text-align:right;border-bottom:1px solid rgba(23,19,11,.25)}
-.record thead th{position:sticky;top:0;background:var(--ink);color:var(--yel);font-weight:900;letter-spacing:.3px;cursor:help}
+.record{border-collapse:collapse;font:700 9.5px/1.2 var(--sans);font-stretch:condensed;letter-spacing:-.015em;white-space:nowrap;color:var(--ink);min-width:100%}
+.record th,.record td{padding:.12em .18em;text-align:right;border-bottom:1px solid rgba(23,19,11,.25)}
+.record thead th{position:sticky;top:0;background:var(--ink);color:var(--yel);font-weight:900;letter-spacing:-.01em;cursor:help}
 .record .hash,.record thead th:first-child{position:sticky;left:0;text-align:left;background:#fff6cf;z-index:1;font-family:ui-monospace,Menlo,Consolas,monospace;font-size:9.5px}
 .record thead th:first-child{background:var(--ink);z-index:2}
 .record .tagname{text-align:left;color:var(--maroon);font-weight:900}
@@ -410,22 +422,33 @@ footer.page-footer{text-align:center;margin-top:16px;color:#aeb3bd;font-size:10p
 @media (orientation:landscape){${LANDSCAPE_COMMON}}
 @media (orientation:landscape) and (max-height:540px){${PHONE_LANDSCAPE_RULES}}
 @media (orientation:landscape) and (min-height:541px){${DESKTOP_LANDSCAPE_RULES}}
-@media (prefers-reduced-motion:reduce){.tcard-inner{transition:none}}
+${FORCED_SIDE_RULES}
+@media (prefers-reduced-motion:reduce){.side.swap{animation:none}}
 `;
 
 export const CARD_JS = `(function(){
-  // Orientation sets the side on every device: portrait = card fronts, landscape = card backs.
-  // The desktop toggle and each card's flip button override it until the orientation changes.
+  // Portrait shows each card's FRONT block, landscape its BACK block: that choice lives in CSS (media queries).
+  // Here we only record manual OVERRIDES in data-side (desktop toggle, per-card flip) and fit the record table to one row.
   var landscape=window.matchMedia('(orientation: landscape)');
-  var root=document.documentElement;
   var cards=document.querySelectorAll('.tcard');
   var all=document.querySelector('.flip-all');
-  function showsBack(card){return card.classList.contains('flipped')!==landscape.matches;}
+  function showsBack(card){var s=card.getAttribute('data-side');return s?s==='back':landscape.matches;}
   function faces(card){
     var back=showsBack(card);
     var f=card.querySelector('.front'),b=card.querySelector('.back');
     if(f){f.setAttribute('aria-hidden',String(back));if('inert' in f)f.inert=back;}
     if(b){b.setAttribute('aria-hidden',String(!back));if('inert' in b)b.inert=!back;}
+  }
+  function swapIn(card){
+    var el=card.querySelector(showsBack(card)?'.side-back':'.side-front');
+    if(!el)return;
+    el.classList.remove('swap');void el.offsetWidth;el.classList.add('swap');
+    el.addEventListener('animationend',function done(){el.classList.remove('swap');el.removeEventListener('animationend',done);});
+  }
+  function setSide(card,back,animate){
+    if(back===landscape.matches)card.removeAttribute('data-side');else card.setAttribute('data-side',back?'back':'front');
+    faces(card);
+    if(animate)swapIn(card);
   }
   function updateButton(){
     if(!all)return;
@@ -437,9 +460,9 @@ export const CARD_JS = `(function(){
   function key(){return 'cards-side-'+(landscape.matches?'l':'p');}
   function store(v){try{if(v)window.sessionStorage.setItem(key(),v);else window.sessionStorage.removeItem(key());}catch(e){}}
   function stored(){try{return window.sessionStorage.getItem(key());}catch(e){return null;}}
-  function setAll(backs,save){
-    for(var i=0;i<cards.length;i++){cards[i].classList.toggle('flipped',backs!==landscape.matches);faces(cards[i]);}
-    updateButton();
+  function setAll(backs,save,animate){
+    for(var i=0;i<cards.length;i++)setSide(cards[i],backs,animate);
+    updateButton();fitSoon();
     if(save)store(backs===landscape.matches?null:(backs?'back':'front'));
   }
   // Fit every wide record table on ONE row: scale its font size so the whole table is as wide as its box.
@@ -460,10 +483,9 @@ export const CARD_JS = `(function(){
   var pending=0;
   function fitSoon(){if(pending)return;pending=window.requestAnimationFrame(function(){pending=0;fitAll();});}
   function sync(){
-    root.classList.toggle('is-landscape',landscape.matches);
-    for(var i=0;i<cards.length;i++){cards[i].classList.remove('flipped');faces(cards[i]);}
+    for(var i=0;i<cards.length;i++){cards[i].removeAttribute('data-side');faces(cards[i]);}
     var s=stored();
-    if(s)setAll(s==='back',false);else updateButton();
+    if(s)setAll(s==='back',false,false);else updateButton();
     fitSoon();
   }
   if(landscape.addEventListener)landscape.addEventListener('change',sync);else if(landscape.addListener)landscape.addListener(sync);
@@ -472,8 +494,8 @@ export const CARD_JS = `(function(){
   if(window.ResizeObserver){var ro=new window.ResizeObserver(fitSoon);var wraps=document.querySelectorAll('.record-wrap');for(var r=0;r<wraps.length;r++)ro.observe(wraps[r]);}
   if(document.fonts&&document.fonts.ready)document.fonts.ready.then(fitSoon);
   function flip(card){
-    card.classList.toggle('flipped');faces(card);updateButton();
-    var btn=card.querySelector(showsBack(card)?'.back .flip':'.front .flip');
+    setSide(card,!showsBack(card),true);updateButton();fitSoon();
+    var btn=card.querySelector(showsBack(card)?'.side-back .flip':'.side-front .flip');
     if(btn&&document.activeElement&&card.contains(document.activeElement))btn.focus({preventScroll:true});
   }
   for(var i=0;i<cards.length;i++)(function(card){
@@ -485,7 +507,7 @@ export const CARD_JS = `(function(){
       flip(card);
     });
   })(cards[i]);
-  if(all)all.addEventListener('click',function(){setAll(all.getAttribute('aria-pressed')!=='true',true);});
+  if(all)all.addEventListener('click',function(){setAll(all.getAttribute('aria-pressed')!=='true',true,true);});
   sync();
 })();`;
 
