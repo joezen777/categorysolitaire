@@ -50,3 +50,13 @@ describe('qa-evaluate --idle-passes', () => {
     expect(()=>parseArgs(['--url','https://example.com/','--idle-passes','-1'])).toThrow(/idlePasses/);
   });
 });
+
+describe('AgentCore Browser session TTL', () => {
+  it('covers the wall-time budget plus 5 minutes, never below 30 min or above 8 h', async () => {
+    const {agentcoreSessionSeconds}=await import('../scripts/qa/browser.mjs');
+    expect(agentcoreSessionSeconds({maxSeconds:1200})).toBe(1800);
+    expect(agentcoreSessionSeconds({maxSeconds:5400})).toBe(5700);
+    expect(agentcoreSessionSeconds({maxSeconds:999999})).toBe(28800);
+    expect(agentcoreSessionSeconds({})).toBe(1800);
+  });
+});

@@ -27,7 +27,7 @@ describe('qa-harness-agentcore-browser manifest', () => {
   it('defaults build a valid qa-evaluate config for the AgentCore backend', () => {
     const c=buildConfig(['--url','https://example.com/','--output',join(tmpdir(),'x')],harness,{});
     expect(c).toMatchObject({backend:'agentcore',observer:'vision',device:'iphone-15-pro',input:'tap',games:1,
-      maxSteps:300,maxSeconds:1500,region:'us-east-1',browserId:'aws.browser.v1',model:'qwen.qwen3-vl-235b-a22b',idlePasses:2});
+      maxSteps:300,maxSeconds:5400,region:'us-east-1',browserId:'aws.browser.v1',model:'qwen.qwen3-vl-235b-a22b',idlePasses:2});
     expect(c.awsProfile).toBeUndefined();
     expect(buildConfig(['--url','https://example.com/','--games','2','--model','m'],harness,{AWS_PROFILE:'p'})).toMatchObject({games:2,model:'m',awsProfile:'p'});
     expect(()=>buildConfig(['--url','https://example.com/','--bogus','1'],harness,{})).toThrow(/Unknown/);

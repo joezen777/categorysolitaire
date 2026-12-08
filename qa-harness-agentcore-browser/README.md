@@ -59,6 +59,10 @@ budgets.
   budget runs out.
 - **The board's counters must be readable.** The rule needs the model to see the stock as empty; that's when a recycle
   happens. If it never does, the action and time budgets stop the game (`ACTION_BUDGET` or `WALL_TIME_BUDGET`).
+- **The default budget is 90 minutes per game** (`max_seconds` 5400, since 1.3.0). Each action takes about 30 s,
+  because it needs two Qwen3-VL board reads. One pass is at least 56 draws plus the moves, so harness 1.2.0's 1500 s
+  never completed a pass. The AgentCore Browser session is sized to the budget plus 5 minutes (it was a fixed 30
+  minutes, which closed the browser mid-game).
 - **Other stops:** `WIN_CLAIM`, the action budget and the wall-time budget. Each game row records `stopRule` and
   `passes` (`limit`, `idlePasses`, `recycles`).
 - **Not proof of an unwinnable deal.** The game itself allows unlimited recycles (R03). Solvability stays UNKNOWN.

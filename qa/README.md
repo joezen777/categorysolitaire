@@ -37,7 +37,7 @@ npm run qa:evaluate -- --url https://claude-vibe-solitaire.cardbrdbx.com/ \
   --max-seconds 90 --output qa-results/aws-smoke
 ```
 
-Requires AWS permission to start/list/stop AgentCore Browser sessions and connect to their automation stream. The pinned Python SDK signs the CDP stream; credentials/signed headers are never saved in evidence. The local Node process handles observation and planning, so Ollama runs on the evaluator machine even when the browser runs in AWS. Each session has a 30-minute service TTL and an explicit stop in cleanup. `agentcore-session.json` records the ID and cleanup status. An unsuccessful cleanup is displayed in the report and requires reconciliation using that receipt. No cloud resources other than temporary browser sessions are provisioned. AWS usage incurs normal service charges. The SDK bridge relies on pinned private identifier/session fields; retest before upgrading it.
+Requires AWS permission to start/list/stop AgentCore Browser sessions and connect to their automation stream. The pinned Python SDK signs the CDP stream; credentials/signed headers are never saved in evidence. The local Node process handles observation and planning, so Ollama runs on the evaluator machine even when the browser runs in AWS. Each session's service TTL is `max(30 min, --max-seconds + 5 min)`, at most 8 h and an explicit stop in cleanup. `agentcore-session.json` records the ID and cleanup status. An unsuccessful cleanup is displayed in the report and requires reconciliation using that receipt. No cloud resources other than temporary browser sessions are provisioned. AWS usage incurs normal service charges. The SDK bridge relies on pinned private identifier/session fields; retest before upgrading it.
 
 ## Evidence and reports
 
