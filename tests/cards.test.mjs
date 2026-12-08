@@ -199,6 +199,25 @@ describe('card rendering', () => {
   });
 });
 
+describe('card board: orientation picks the side on every device', () => {
+  it('uses landscape = backs / portrait = fronts for phones AND desktop windows, and fits the record on one row', () => {
+    const [app] = loadApps();
+    const html = renderBoard([{ ...app, rows: [], shots: {}, process: null }]);
+    // layout: shared landscape rules, phone slides for short screens, one wide card per row for tall-enough landscape windows
+    expect(html).toContain('@media (orientation:landscape){');
+    expect(html).toContain('@media (orientation:landscape) and (max-height:540px)');
+    expect(html).toContain('@media (orientation:landscape) and (min-height:541px)');
+    // the side is driven by the plain orientation query (no phone-only max-height query left in the script)
+    expect(html).toContain("matchMedia('(orientation: landscape)')");
+    expect(html).not.toContain('max-height: 540px)');
+    // the desktop toggle is no longer hidden in landscape; only phone-landscape hides it
+    expect(html).not.toContain('html.is-landscape .flip-all');
+    // one row per tag: nowrap cells scaled to the card width by the fit step
+    for (const text of ['white-space:nowrap', 'function fit(', 'data-fit', 'max-content', 'MIN_FONT', 'ResizeObserver']) expect(html).toContain(text);
+    expect(html).toContain('Portrait shows the front; landscape shows the back');
+  });
+});
+
 describe('QA watcher: tags', () => {
   const all = [{ branch: 'a.vibe', deployBranch: 'a-vibe', label: 'A', appDir: '.', ref: null, watched: true }, { branch: 'a.vibe.two', deployBranch: 'a-vibe-two', label: 'B', appDir: 'app', ref: 'f'.repeat(40), watched: false }];
   const tags = { 'a.vibe/first': '1'.repeat(40), 'a.vibe/v2': '2'.repeat(40), 'a.vibe.two/first': '3'.repeat(40) };
