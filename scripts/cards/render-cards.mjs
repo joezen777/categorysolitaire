@@ -297,21 +297,33 @@ export function renderCard(card) {
 </div>`;
 }
 
-// Shared by the landscape media query and its JS fallback class.
-const LANDSCAPE_RULES = `
- .board{display:flex;overflow-x:auto;scroll-snap-type:x mandatory;gap:12px;padding:0 4px 8px;grid-template-columns:none}
- .slide{flex:0 0 calc(100vw - 32px);scroll-snap-align:center;height:calc(100svh - 44px)}
- .tcard{aspect-ratio:auto;height:100%;width:100%}
+// Orientation drives the side on EVERY device: portrait window/screen = card fronts, landscape = card backs.
+// Common landscape rules (phone and desktop): the back is the default face, the wide table replaces the bands.
+const LANDSCAPE_COMMON = `
  .tcard .tcard-inner{transform:rotateY(180deg)}
  .tcard.flipped .tcard-inner{transform:rotateY(0deg)}
  .front .photo .art{object-fit:contain;background:#111}
  .back{font-size:11px}
- .record{font-size:10.5px}
  .record.wide{display:table}
  .bands{display:none}
+`;
+// Short landscape screens (phones turned sideways): one full-viewport card per swipe.
+const PHONE_LANDSCAPE_RULES = `
+ .board{display:flex;overflow-x:auto;scroll-snap-type:x mandatory;gap:12px;padding:0 4px 8px;grid-template-columns:none}
+ .slide{flex:0 0 calc(100vw - 32px);scroll-snap-align:center;height:calc(100svh - 44px)}
+ .tcard{aspect-ratio:auto;height:100%;width:100%}
  .record-wrap{max-height:62%}
  header.page-head{margin-bottom:4px}
  header.page-head p{display:none}
+ .flip-all{display:none}
+`;
+// Tall-enough landscape windows (desktops, tablets): one wide landscape card per row.
+const DESKTOP_LANDSCAPE_RULES = `
+ .board{grid-template-columns:minmax(0,1fr);justify-items:center;gap:22px}
+ .slide{width:100%;max-width:1320px}
+ .tcard{aspect-ratio:auto;height:clamp(440px,31vw,520px)}
+ .front{padding:2% 31% 0}
+ .record-wrap{max-height:none}
 `;
 
 export const CARD_CSS = `
@@ -357,11 +369,11 @@ header.page-head p{font-size:11px;color:#c9ccd3;margin-top:4px}
 .bk-name span{color:var(--maroon)}
 .bk-title{text-align:center;font:900 10.5px/1.2 var(--sans);letter-spacing:.6px;text-transform:uppercase;margin:5px 0 3px}
 .record-wrap{overflow:auto;background:#fff6cf;border:1.5px solid var(--ink);flex:0 1 auto;min-height:0;-webkit-overflow-scrolling:touch}
-.record.wide{display:none}.bands{display:grid;gap:3px}
+.record.wide{display:none;font-size:clamp(5px,.8vw,11px)}.bands{display:grid;gap:3px}
 .record caption{caption-side:top;text-align:left;font:900 8.5px/1.2 var(--sans);text-transform:uppercase;letter-spacing:.5px;padding:2px 4px;background:var(--p);color:var(--t)}
 .record.band{width:100%;font-size:9px}
 .record{border-collapse:collapse;font:700 9.5px/1.25 var(--sans);font-variant-numeric:tabular-nums;white-space:nowrap;color:var(--ink);min-width:100%}
-.record th,.record td{padding:2px 3px;text-align:right;border-bottom:1px solid rgba(23,19,11,.25)}
+.record th,.record td{padding:.2em .3em;text-align:right;border-bottom:1px solid rgba(23,19,11,.25)}
 .record thead th{position:sticky;top:0;background:var(--ink);color:var(--yel);font-weight:900;letter-spacing:.3px;cursor:help}
 .record .hash,.record thead th:first-child{position:sticky;left:0;text-align:left;background:#fff6cf;z-index:1;font-family:ui-monospace,Menlo,Consolas,monospace;font-size:9.5px}
 .record thead th:first-child{background:var(--ink);z-index:2}
@@ -390,32 +402,80 @@ footer.page-footer{text-align:center;margin-top:16px;color:#aeb3bd;font-size:10p
 .flip-all{display:none;margin:8px auto 0;font:900 12px var(--sans);letter-spacing:1px;text-transform:uppercase;border:2px solid #000;background:#f4d33f;color:#17130b;padding:7px 14px;border-radius:4px;cursor:pointer;box-shadow:2px 2px 0 #000}
 .flip-all:focus-visible{outline:3px solid #fff;outline-offset:2px}
 @media (hover:hover) and (pointer:fine){.flip-all{display:inline-block}}
-html.is-landscape .flip-all{display:none}
 @media (max-width:700px) and (orientation:portrait){
  body{padding:10px 0}.board{display:flex;overflow-x:auto;scroll-snap-type:x mandatory;gap:14px;padding:0 16px 10px;scrollbar-width:none}.board::-webkit-scrollbar{display:none}
  .slide{flex:0 0 min(calc(100vw - 40px),calc((100svh - 96px) * 5 / 7));scroll-snap-align:center}
  .hint-landscape{display:block}
 }
-@media (orientation:landscape) and (max-height:540px){${LANDSCAPE_RULES}}
-${LANDSCAPE_RULES.replace(/^ (\S[^{]*)\{/gm, (m, sel) => ` ${sel.split(',').map(s => `html.is-landscape ${s.trim()}`).join(',')}{`)}
+@media (orientation:landscape){${LANDSCAPE_COMMON}}
+@media (orientation:landscape) and (max-height:540px){${PHONE_LANDSCAPE_RULES}}
+@media (orientation:landscape) and (min-height:541px){${DESKTOP_LANDSCAPE_RULES}}
 @media (prefers-reduced-motion:reduce){.tcard-inner{transition:none}}
 `;
 
 export const CARD_JS = `(function(){
-  var landscape=window.matchMedia('(orientation: landscape) and (max-height: 540px)');
+  // Orientation sets the side on every device: portrait = card fronts, landscape = card backs.
+  // The desktop toggle and each card's flip button override it until the orientation changes.
+  var landscape=window.matchMedia('(orientation: landscape)');
   var root=document.documentElement;
-  function faces(card){
-    var showBack=card.classList.contains('flipped')!==root.classList.contains('is-landscape');
-    var f=card.querySelector('.front'),b=card.querySelector('.back');
-    if(f){f.setAttribute('aria-hidden',String(showBack));if('inert' in f)f.inert=showBack;}
-    if(b){b.setAttribute('aria-hidden',String(!showBack));if('inert' in b)b.inert=!showBack;}
-  }
   var cards=document.querySelectorAll('.tcard');
   var all=document.querySelector('.flip-all');
-  function sync(){root.classList.toggle('is-landscape',landscape.matches);for(var i=0;i<cards.length;i++){cards[i].classList.remove('flipped');faces(cards[i]);}if(all){all.setAttribute('aria-pressed','false');all.textContent='Show backs';}}
+  function showsBack(card){return card.classList.contains('flipped')!==landscape.matches;}
+  function faces(card){
+    var back=showsBack(card);
+    var f=card.querySelector('.front'),b=card.querySelector('.back');
+    if(f){f.setAttribute('aria-hidden',String(back));if('inert' in f)f.inert=back;}
+    if(b){b.setAttribute('aria-hidden',String(!back));if('inert' in b)b.inert=!back;}
+  }
+  function updateButton(){
+    if(!all)return;
+    var every=cards.length>0;
+    for(var i=0;i<cards.length;i++){if(!showsBack(cards[i])){every=false;break;}}
+    all.setAttribute('aria-pressed',String(every));
+    all.textContent=every?'Show fronts':'Show backs';
+  }
+  function key(){return 'cards-side-'+(landscape.matches?'l':'p');}
+  function store(v){try{if(v)window.sessionStorage.setItem(key(),v);else window.sessionStorage.removeItem(key());}catch(e){}}
+  function stored(){try{return window.sessionStorage.getItem(key());}catch(e){return null;}}
+  function setAll(backs,save){
+    for(var i=0;i<cards.length;i++){cards[i].classList.toggle('flipped',backs!==landscape.matches);faces(cards[i]);}
+    updateButton();
+    if(save)store(backs===landscape.matches?null:(backs?'back':'front'));
+  }
+  // Fit every wide record table on ONE row: scale its font size so the whole table is as wide as its box.
+  var MIN_FONT=4.5,MAX_FONT=12;
+  function fit(wrap){
+    var t=wrap.querySelector('table.record.wide');
+    if(!t||!landscape.matches||!wrap.clientWidth)return;
+    t.style.fontSize='';t.style.width='max-content';t.style.minWidth='0';
+    var base=parseFloat(window.getComputedStyle(t).fontSize)||10;
+    var natural=t.getBoundingClientRect().width;
+    if(!natural){t.style.width='';t.style.minWidth='';return;}
+    var avail=wrap.clientWidth-3;
+    var size=Math.max(MIN_FONT,Math.min(MAX_FONT,base*avail/natural*0.985));
+    t.style.fontSize=size+'px';t.style.width='100%';t.style.minWidth='100%';
+    wrap.setAttribute('data-fit',size.toFixed(1));
+  }
+  function fitAll(){var w=document.querySelectorAll('.record-wrap');for(var i=0;i<w.length;i++)fit(w[i]);}
+  var pending=0;
+  function fitSoon(){if(pending)return;pending=window.requestAnimationFrame(function(){pending=0;fitAll();});}
+  function sync(){
+    root.classList.toggle('is-landscape',landscape.matches);
+    for(var i=0;i<cards.length;i++){cards[i].classList.remove('flipped');faces(cards[i]);}
+    var s=stored();
+    if(s)setAll(s==='back',false);else updateButton();
+    fitSoon();
+  }
   if(landscape.addEventListener)landscape.addEventListener('change',sync);else if(landscape.addListener)landscape.addListener(sync);
   window.addEventListener('orientationchange',function(){setTimeout(sync,60);});
-  function flip(card){card.classList.toggle('flipped');faces(card);var btn=card.querySelector(card.classList.contains('flipped')!==root.classList.contains('is-landscape')?'.back .flip':'.front .flip');if(btn&&document.activeElement&&card.contains(document.activeElement))btn.focus({preventScroll:true});}
+  window.addEventListener('resize',fitSoon);
+  if(window.ResizeObserver){var ro=new window.ResizeObserver(fitSoon);var wraps=document.querySelectorAll('.record-wrap');for(var r=0;r<wraps.length;r++)ro.observe(wraps[r]);}
+  if(document.fonts&&document.fonts.ready)document.fonts.ready.then(fitSoon);
+  function flip(card){
+    card.classList.toggle('flipped');faces(card);updateButton();
+    var btn=card.querySelector(showsBack(card)?'.back .flip':'.front .flip');
+    if(btn&&document.activeElement&&card.contains(document.activeElement))btn.focus({preventScroll:true});
+  }
   for(var i=0;i<cards.length;i++)(function(card){
     card.addEventListener('click',function(e){
       var t=e.target;
@@ -425,19 +485,8 @@ export const CARD_JS = `(function(){
       flip(card);
     });
   })(cards[i]);
-  // Desktop "show all backs/fronts" toggle (hidden on touch/landscape phones, where orientation drives the flip).
-  var fine=window.matchMedia('(hover: hover) and (pointer: fine)');
-  function store(v){try{window.sessionStorage.setItem('cards-side',v);}catch(e){}}
-  function stored(){try{return window.sessionStorage.getItem('cards-side');}catch(e){return null;}}
-  function setAll(backs,save){
-    for(var i=0;i<cards.length;i++){cards[i].classList.toggle('flipped',backs);faces(cards[i]);}
-    if(all){all.setAttribute('aria-pressed',String(backs));all.textContent=backs?'Show fronts':'Show backs';}
-    if(save)store(backs?'back':'front');
-  }
-  if(all){
-    all.addEventListener('click',function(){setAll(all.getAttribute('aria-pressed')!=='true',true);});
-    if(fine.matches&&!landscape.matches&&stored()==='back')setAll(true,false);
-  }
+  if(all)all.addEventListener('click',function(){setAll(all.getAttribute('aria-pressed')!=='true',true);});
+  sync();
 })();`;
 
 export function renderBoard(cards, { generatedAt = new Date().toISOString() } = {}) {
@@ -454,7 +503,7 @@ export function renderBoard(cards, { generatedAt = new Date().toISOString() } = 
   <header class="page-head">
     <h1>Category Solitaire &middot; Branch Variants</h1>
     <button type="button" class="flip-all" aria-pressed="false" aria-controls="card-board">Show backs</button>
-    <p>Each card is one app branch. Flip a card (button or tap) for its record: one row per tagged version.<span class="hint-landscape"> Turn your phone sideways to flip every card.</span></p>
+    <p>Each card is one app branch. Portrait shows the front; landscape shows the back, one row per tagged version (turn your phone sideways, or make the window wider than it is tall). Flip any card with its button or a tap.</p>
   </header>
   <section class="board" aria-label="App branch trading cards" id="card-board">
 ${cards.map(renderCard).join('\n')}
