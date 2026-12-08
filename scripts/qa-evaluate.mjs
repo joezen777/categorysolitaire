@@ -83,7 +83,7 @@ export async function run(config,deps={}){
         if(config.probe&&verdict.effect==='ACCEPTED'){row.stop='PROBE_CHANGED_STATE';break;}
       }
       row.finalScore=o.score;row.outcome=ledger.outcome(o);if(row.started&&row.outcome==='NOT_STARTED')row.outcome='INCOMPLETE';if(o.winClaim)row.stop='WIN_CLAIM';else if(!o.boardVisible)row.stop=session.runtime.some(e=>e.type==='pageerror')?'BOARD_LOST_WITH_RUNTIME_ERROR':'BOARD_NOT_RECOGNIZED';
-    }catch(e){row.error=e.message;row.stop=e.message==='WALL_TIME_BUDGET'?'WALL_TIME_BUDGET':'HARNESS_OR_OBSERVATION_ERROR';row.outcome=row.started?'INCOMPLETE':'NOT_STARTED';await event({type:'error',message:e.message});}
+    }catch(e){row.error=e.message;row.stop=e.message==='WALL_TIME_BUDGET'||Date.now()-begin>=config.maxSeconds*1000-1000?'WALL_TIME_BUDGET':'HARNESS_OR_OBSERVATION_ERROR'/* an inference aborted because its timeout was capped at the remaining budget is the budget, not a harness error */;row.outcome=row.started?'INCOMPLETE':'NOT_STARTED';await event({type:'error',message:e.message});}
     finally{if(session){row.runtime=session.runtime;row.cleanupErrors=await session.close();}row.ledger=ledger.json();row.seconds=Math.round((Date.now()-begin)/100)/10;rows[i]=row;await report(config,rows);console.log(`${id}: ${row.outcome} (${row.stop}), ${row.actions} actions`);}
   }
   return report(config,rows);
