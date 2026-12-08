@@ -6,7 +6,30 @@
 
 [Click for Online Demo](https://solitaire.cardbrdbx.com/)
 
-Board cards and their stats come from `scripts/deploy-amplify-board.mjs`. Every card shows git process stats (commits, `[tokens-est:N]` sums, `[kind:x]` counts, commit time span) and a phone and desktop screenshot. Screenshots are standard: `npm run screenshots` captures every live card site into `screenshots/cards/<deployBranch>/{phone,desktop}.png` (commit them). The deploy workflow also captures fresh ones (non-fatal) and warns when a card has none. Frozen cards (for example [Kiro Crew Auto Spec](experiments/kirocrew-auto-spec/results.json)) stay on the board from a results file and are never rebuilt; `npm run measure:frozen -- --ref <sha> [--app-dir app] [--base <sha>] [--coverage]` collects their stats once.
+Board: `scripts/deploy-amplify-board.mjs` renders one trading card per app branch (`scripts/cards/render-cards.mjs`). The **front** is the app's portrait phone screenshot (`screenshots/cards/<deployBranch>/phone.png`) in a 1990-style front coloured by the app's `theme`; the **back** is a 1990-style card back with one stat row per tag. On a phone, portrait shows fronts and landscape flips every card to its back; on desktop click a card, its Flip button, or "Show backs" at the top.
+
+## App branches: `config/app-branches.json`
+
+The single list of app branches. Read by the deploy board, the QA workflow (`scripts/qa/card-branches.mjs`), the screenshot script and the tests (loader: `scripts/lib/app-config.mjs`). Fields per app:
+
+| Field | Meaning |
+|---|---|
+| `branch`, `deployBranch` | git branch and the Amplify branch / subdomain name (`<deployBranch>-solitaire.cardbrdbx.com`) |
+| `label`, `team`, `model`, `tool`, `method` (`vibe`/`steering`/`spec`), `language`, `mascot` | card text |
+| `appDir` | where the app's `package.json` lives (`.` or e.g. `app`) |
+| `frozen`, `frozenRef` | frozen apps are pinned to `frozenRef` and never built, deployed or re-screenshotted |
+| `experiment` | optional frozen results file (evidence and frozen stats) |
+| `watchQa` | the QA workflow tests this branch's tip after PR merges |
+| `theme` | `primary`, `secondary`, `accent`, `text` (on primary), `accentText` (on accent); tests require WCAG AA contrast |
+
+**Adding an app branch** = one PR to `main` adding an entry (plus a `<branch>/first` tag on the app branch). The next scheduled QA run seeds it, the next board deploy builds and deploys it once, captures its screenshots and computes its tag rows.
+
+## Card back rows (tags) and incremental deploys
+
+- Tags named `<app-branch>/<name>` are rows, sorted by the tagged commit's date, oldest first. Each row covers the commits `previousTag..tag` (the first row: `merge-base(tag, origin/main)..tag`, i.e. every commit reachable from the tag and not from main), each commit counted once. Columns: every earlier board stat at that commit (frozen results.json values for a frozen app's own `frozenRef`, else the legacy collector on a temp worktree build), commits, churn, days (first to last commit of the range), tokens summed from `[tokens-est:N]` (commits with `unknown` or no tag are counted separately and flagged `†`), merges from `feature/` and `hotfix/` branches (merge subjects, plus GitHub's `commits/{sha}/pulls` for squash/rebase merges), and the QA player result from `qa/card-runs/<deployBranch>/<sha7>/report.json` (`not run` when absent).
+- `state/cards-state.json` (committed by the deploy workflow with `[skip ci]`) caches rows by tag + commit + range start, so only new tags are computed, and records each app's tip and deployed commit. Per app: **frozen** = never built; **unchanged** tip = cached card reused; **docs-only** (only `*.md`, `docs/`, `.github/`, `LICENSE`, `.kiro/` or files outside `appDir` changed since the deployed commit) = process stats refresh, no build, no Amplify redeploy; otherwise **rebuild** = build, deploy that Amplify branch and recapture its screenshots. The board page itself is always rebuilt from the cached data.
+- Local preview: `node scripts/deploy-amplify-board.mjs --skip-aws --skip-build` (no state written). `--seed-state` records apps without state as already deployed at their current tip (one-time migration).
+- Frozen experiments (for example [Kiro Crew Auto Spec](experiments/kirocrew-auto-spec/results.json)) stay on the board from their results file; `npm run measure:frozen -- --ref <sha> [--app-dir app] [--base <sha>] [--coverage]` collects their stats once. `npm run screenshots` recaptures every card site.
 
 # Visual QA Agent
 

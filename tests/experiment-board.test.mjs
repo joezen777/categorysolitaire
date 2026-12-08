@@ -1,6 +1,7 @@
 import { describe, it, expect } from 'vitest';
 import { renderDashboard, mergeDomainSettings, parseProcessLog, renderProcessStats } from '../scripts/deploy-amplify-board.mjs';
 import { createNullMetrics } from '../scripts/collect-metrics.mjs';
+import { frozenMetrics } from '../scripts/cards/build-card-data.mjs';
 const experiment = {
   branch: 'claude.cli.opus-5-5.spec', modelLabel: 'Opus 5.5', method: 'Spec',
   preparedSha: '123456789', resultSha: 'abcdef012', status: 'Completed',
@@ -8,11 +9,17 @@ const experiment = {
   evidenceUrl: 'https://github.com/example/results', summary: 'Observed <not invented>',
   buildStatus: 'passed', testStatus: 'passed', deployable: true,
 };
-function render(overrides = {}) {
+function render(overrides = {}, rows = []) {
   return renderDashboard({}, [{ deployBranch: 'claude-cli-opus-5-5-spec', commit: 'abcdef012',
     sourceRef: 'abcdef012', url: 'https://example.test/', metrics: createNullMetrics(),
-    experiment: { ...experiment, ...overrides } }]);
+    experiment: { ...experiment, ...overrides }, rows }]);
 }
+const tagRow = (experimentOverrides = {}) => {
+  const f = frozenMetrics({ metrics: createNullMetrics(), ...experimentOverrides });
+  return { tag: 'claude.cli.opus-5-5.spec/first', name: 'first', sha: 'abcdef0123', sha7: 'abcdef0', date: '2026-10-14T09:00:00Z',
+    metrics: f.metrics, marked: f.marked, naReasons: f.naReasons, metricsSource: f.source, commits: 2, churn: 10, days: 0.1,
+    tokens: { sum: 100, tagged: 2, unknown: 0, untagged: 0 }, kinds: {}, merges: { feature: 0, hotfix: 0, prLookup: false }, qa: null };
+};
 describe('experiment cards', () => {
   it('shows model, method, provenance and unavailable measures honestly', () => {
     const html = render();
@@ -43,18 +50,19 @@ it('preserves unrelated domain mappings when adding experiments', () => {
 });
 
 describe('frozen cards and process stats', () => {
-  it('keeps a frozen card with its live url, mascot and notes', () => {
-    const html = render({ frozen: true, ide: 'Kiro Crew (multi-agent)', mascot: 'kiro', runNote: 'crew pipeline',
+  it('keeps a frozen card with its live url, config mascot and notes', () => {
+    const html = render({ frozen: true, runNote: 'crew pipeline',
       timeNote: 'Wall N/A: start not recorded', tokensNote: 'Estimate, lower bound', liveUrl: 'https://frozen.example.test/' });
-    for (const text of ['Kiro Crew (multi-agent)', 'kiro-mascot', 'crew pipeline', 'Wall N/A: start not recorded',
-      'Estimate, lower bound', 'OPEN APP', 'Process (git): N/A']) expect(html).toContain(text);
+    for (const text of ['claude-mascot', 'crew pipeline', 'Wall N/A: start not recorded',
+      'Estimate, lower bound', 'OPEN APP', 'Process (git): N/A', 'No tagged versions yet']) expect(html).toContain(text);
   });
-  it('marks post-hoc values and explains remaining N/A', () => {
-    const html = render({ postHocMetrics: { sloc: 1234 }, postHocNote: 'post-hoc note',
-      naReasons: { tsErrors: 'JavaScript project' } });
-    expect(html).toContain('1234*');
+  it('marks post-hoc values and explains remaining N/A on the tag row', () => {
+    const extra = { postHocMetrics: { sloc: 1234 }, postHocNote: 'post-hoc note', naReasons: { tsErrors: 'JavaScript project' } };
+    const html = render(extra, [tagRow(extra)]);
+    expect(html).toContain('1,234*');
     expect(html).toContain('* post-hoc note');
-    expect(html).toContain('TypeScript Errors — JavaScript project');
+    expect(html).toContain('N/A: JavaScript project');
+    expect(html).toContain('abcdef0 TSE: JavaScript project');
   });
   it('sums [tokens-est] tags and counts kinds from git subjects', () => {
     const stats = parseProcessLog([

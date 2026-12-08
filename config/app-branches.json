@@ -4,79 +4,79 @@
   "site": { "domain": "cardbrdbx.com", "prefix": "solitaire", "subdomainPattern": "{deployBranch}-{prefix}.{domain}" },
   "apps": [
     {
-      "branch": "claude.cli.opus-5-5.vibe", "deployBranch": "claude-cli-opus-5-5-vibe", "label": "Opus 5.5 Vibe",
+      "branch": "claude.cli.opus-5-5.vibe", "team": "Claude", "deployBranch": "claude-cli-opus-5-5-vibe", "label": "Opus 5.5 Vibe",
       "method": "vibe", "model": "Opus 5.5", "tool": "Claude CLI", "language": "JavaScript", "mascot": "claude", "appDir": ".",
       "frozen": true, "frozenRef": "bb12a9284674922a807bf64bb5ba143f3be859de", "experiment": "experiments/claude-cli-20261014/results.json",
       "watchQa": false,
-      "theme": { "primary": "#C15F3C", "secondary": "#F4EDE4", "accent": "#E9B44C", "text": "#FFFFFF", "accentText": "#141413" }
+      "theme": { "primary": "#B4532F", "secondary": "#F4EDE4", "accent": "#E9B44C", "text": "#FFFFFF", "accentText": "#141413" }
     },
     {
-      "branch": "claude.cli.opus-5-5.spec", "deployBranch": "claude-cli-opus-5-5-spec", "label": "Opus 5.5 Spec Driven Development",
+      "branch": "claude.cli.opus-5-5.spec", "team": "Claude", "deployBranch": "claude-cli-opus-5-5-spec", "label": "Opus 5.5 Spec Driven Development",
       "method": "spec", "model": "Opus 5.5", "tool": "Claude CLI", "language": "JavaScript", "mascot": "claude", "appDir": ".",
       "frozen": true, "frozenRef": "78bb4f998d42fb07c4865fc375d613a01da461d2", "experiment": "experiments/claude-cli-20261014/results.json",
       "watchQa": false,
-      "theme": { "primary": "#C15F3C", "secondary": "#F4EDE4", "accent": "#9DB07F", "text": "#FFFFFF", "accentText": "#141413" }
+      "theme": { "primary": "#B4532F", "secondary": "#F4EDE4", "accent": "#9DB07F", "text": "#FFFFFF", "accentText": "#141413" }
     },
     {
-      "branch": "claude.cli.opus-5-5.steering", "deployBranch": "claude-cli-opus-5-5-steering", "label": "Opus 5.5 Steering",
+      "branch": "claude.cli.opus-5-5.steering", "team": "Claude", "deployBranch": "claude-cli-opus-5-5-steering", "label": "Opus 5.5 Steering",
       "method": "steering", "model": "Opus 5.5", "tool": "Claude CLI", "language": "TypeScript", "mascot": "claude", "appDir": ".",
       "frozen": true, "frozenRef": "d35402f3a954678ec205c5eb55dde49d15ec4142", "experiment": "experiments/claude-cli-20261014/results.json",
       "watchQa": false,
-      "theme": { "primary": "#C15F3C", "secondary": "#F4EDE4", "accent": "#6A9BCC", "text": "#FFFFFF", "accentText": "#141413" }
+      "theme": { "primary": "#B4532F", "secondary": "#F4EDE4", "accent": "#6A9BCC", "text": "#FFFFFF", "accentText": "#141413" }
     },
     {
-      "branch": "claude.cli.sonnet-5-5.vibe", "deployBranch": "claude-cli-sonnet-5-5-vibe", "label": "Sonnet 5.5 Vibe",
+      "branch": "claude.cli.sonnet-5-5.vibe", "team": "Claude", "deployBranch": "claude-cli-sonnet-5-5-vibe", "label": "Sonnet 5.5 Vibe",
       "method": "vibe", "model": "Sonnet 5.5", "tool": "Claude CLI", "language": "JavaScript", "mascot": "claude", "appDir": ".",
       "frozen": true, "frozenRef": "f3176514dd0df6e5ee36ae319df8e359f15aa5c1", "experiment": "experiments/claude-cli-20261014/results.json",
       "watchQa": false,
       "theme": { "primary": "#D97757", "secondary": "#FAF9F5", "accent": "#E9B44C", "text": "#141413", "accentText": "#141413" }
     },
     {
-      "branch": "claude.cli.sonnet-5-5.spec", "deployBranch": "claude-cli-sonnet-5-5-spec", "label": "Sonnet 5.5 Spec Driven Development",
+      "branch": "claude.cli.sonnet-5-5.spec", "team": "Claude", "deployBranch": "claude-cli-sonnet-5-5-spec", "label": "Sonnet 5.5 Spec Driven Development",
       "method": "spec", "model": "Sonnet 5.5", "tool": "Claude CLI", "language": "JavaScript", "mascot": "claude", "appDir": ".",
       "frozen": true, "frozenRef": "7ad76dfb54e69b90db5ef63e92fe278d90565c11", "experiment": "experiments/claude-cli-20261014/results.json",
       "watchQa": false,
       "theme": { "primary": "#D97757", "secondary": "#FAF9F5", "accent": "#9DB07F", "text": "#141413", "accentText": "#141413" }
     },
     {
-      "branch": "claude.cli.sonnet-5-5.steering", "deployBranch": "claude-cli-sonnet-5-5-steering", "label": "Sonnet 5.5 Steering",
+      "branch": "claude.cli.sonnet-5-5.steering", "team": "Claude", "deployBranch": "claude-cli-sonnet-5-5-steering", "label": "Sonnet 5.5 Steering",
       "method": "steering", "model": "Sonnet 5.5", "tool": "Claude CLI", "language": "JavaScript", "mascot": "claude", "appDir": ".",
       "frozen": true, "frozenRef": "649c5f574537c32547defc16c5dcdc61b2c72283", "experiment": "experiments/claude-cli-20261014/results.json",
       "watchQa": false,
       "theme": { "primary": "#D97757", "secondary": "#FAF9F5", "accent": "#6A9BCC", "text": "#141413", "accentText": "#141413" }
     },
     {
-      "branch": "claude.vibe", "deployBranch": "claude-vibe", "label": "Claude Vibe",
+      "branch": "claude.vibe", "team": "Claude", "deployBranch": "claude-vibe", "label": "Claude Vibe",
       "method": "vibe", "model": "Claude 4 Sonnet", "tool": "Claude CLI", "language": "TypeScript", "mascot": "claude", "appDir": ".",
       "frozen": false, "watchQa": true,
       "theme": { "primary": "#DA7756", "secondary": "#F0EEE6", "accent": "#F2C14E", "text": "#141413", "accentText": "#141413" }
     },
     {
-      "branch": "codex.vibe", "deployBranch": "codex-vibe", "label": "Codex Vibe",
+      "branch": "codex.vibe", "team": "Codex", "deployBranch": "codex-vibe", "label": "Codex Vibe",
       "method": "vibe", "model": "Codex", "tool": "Codex", "language": "TypeScript", "mascot": "codex", "appDir": ".",
       "frozen": false, "watchQa": true,
       "theme": { "primary": "#0D0D0D", "secondary": "#FFFFFF", "accent": "#10A37F", "text": "#FFFFFF", "accentText": "#000000" }
     },
     {
-      "branch": "cerebras.vibe", "deployBranch": "cerebras-vibe", "label": "Cerebras Vibe",
+      "branch": "cerebras.vibe", "team": "Cerebras", "deployBranch": "cerebras-vibe", "label": "Cerebras Vibe",
       "method": "vibe", "model": "Cerebras", "tool": "VSCode Extension", "language": "TypeScript", "mascot": "cerebras", "appDir": ".",
       "frozen": false, "watchQa": true,
       "theme": { "primary": "#F05A28", "secondary": "#1C1C1C", "accent": "#FFC24B", "text": "#111111", "accentText": "#111111" }
     },
     {
-      "branch": "develop.kiro.vibe", "deployBranch": "develop-kiro-vibe", "label": "Develop Kiro Vibe",
+      "branch": "develop.kiro.vibe", "team": "Kiro", "deployBranch": "develop-kiro-vibe", "label": "Develop Kiro Vibe",
       "method": "vibe", "model": "Kiro", "tool": "Kiro", "language": "TypeScript", "mascot": "kiro", "appDir": ".",
       "frozen": false, "watchQa": true,
       "theme": { "primary": "#7B2FF7", "secondary": "#1B1530", "accent": "#C6A8FF", "text": "#FFFFFF", "accentText": "#1B1530" }
     },
     {
-      "branch": "gemini.antigravity.vibe", "deployBranch": "gemini-vibe", "label": "Gemini Vibe",
+      "branch": "gemini.antigravity.vibe", "team": "Gemini", "deployBranch": "gemini-vibe", "label": "Gemini Vibe",
       "method": "vibe", "model": "Gemini 3.5 Flash", "tool": "Antigravity IDE", "language": "JavaScript", "mascot": "gemini", "appDir": ".",
       "frozen": false, "watchQa": true,
       "theme": { "primary": "#1967D2", "secondary": "#8E75B2", "accent": "#C9B8F5", "text": "#FFFFFF", "accentText": "#1F1F1F" }
     },
     {
-      "branch": "kirocrew.auto.spec", "deployBranch": "kirocrew-auto-spec", "label": "Kiro Crew Auto Spec",
+      "branch": "kirocrew.auto.spec", "team": "Kiro Crew", "deployBranch": "kirocrew-auto-spec", "label": "Kiro Crew Auto Spec",
       "method": "spec", "model": "Kiro Crew Auto", "tool": "Kiro Crew (multi-agent)", "language": "TypeScript", "mascot": "kiro", "appDir": "app",
       "frozen": true, "frozenRef": "1fb4353a05157eb1916545aa594ee9437884f7ff", "experiment": "experiments/kirocrew-auto-spec/results.json",
       "watchQa": false,

@@ -1,0 +1,1029 @@
+{
+  "apps": {
+    "cerebras.vibe": {
+      "tip": "7c8fd769d53faaac57dcd3d14359977930af395b",
+      "processTip": "7c8fd769d53faaac57dcd3d14359977930af395b",
+      "process": {
+        "commits": 5,
+        "taggedCommits": 3,
+        "tokensEst": 0,
+        "kinds": {
+          "docs": 3
+        },
+        "first": "2026-06-16T09:26:09.000Z",
+        "last": "2026-12-07T23:45:54.000Z",
+        "base": "d6a0d1e",
+        "baseTime": "2026-06-16T04:04:28-04:00"
+      },
+      "deployedSha": "7c8fd769d53faaac57dcd3d14359977930af395b",
+      "deployedAt": null,
+      "decision": "seeded",
+      "reason": "first run of the incremental board: the live site already serves this code",
+      "checkedAt": "2026-12-08T00:06:03.124Z"
+    },
+    "claude.cli.opus-5-5.spec": {
+      "tip": "78bb4f998d42fb07c4865fc375d613a01da461d2",
+      "processTip": "78bb4f998d42fb07c4865fc375d613a01da461d2",
+      "process": {
+        "commits": 34,
+        "taggedCommits": 34,
+        "tokensEst": 150800,
+        "kinds": {
+          "docs": 3,
+          "fix": 4,
+          "test": 7,
+          "implementation": 19,
+          "event": 1
+        },
+        "first": "2026-10-14T09:05:25.000Z",
+        "last": "2026-10-14T09:46:44.000Z",
+        "base": "efd00ed",
+        "baseTime": "2026-10-14T03:32:10-04:00"
+      },
+      "deployedSha": null,
+      "deployedAt": null,
+      "decision": "frozen",
+      "reason": "pinned to 78bb4f9",
+      "checkedAt": "2026-12-08T00:06:03.124Z"
+    },
+    "claude.cli.opus-5-5.steering": {
+      "tip": "d35402f3a954678ec205c5eb55dde49d15ec4142",
+      "processTip": "d35402f3a954678ec205c5eb55dde49d15ec4142",
+      "process": {
+        "commits": 17,
+        "taggedCommits": 17,
+        "tokensEst": 89000,
+        "kinds": {
+          "docs": 1,
+          "fix": 2,
+          "implementation": 12,
+          "test": 1,
+          "event": 1
+        },
+        "first": "2026-10-14T09:56:31.000Z",
+        "last": "2026-10-14T10:28:05.000Z",
+        "base": "b29e7a1",
+        "baseTime": "2026-10-14T03:32:11-04:00"
+      },
+      "deployedSha": null,
+      "deployedAt": null,
+      "decision": "frozen",
+      "reason": "pinned to d35402f",
+      "checkedAt": "2026-12-08T00:06:03.124Z"
+    },
+    "claude.cli.opus-5-5.vibe": {
+      "tip": "bb12a9284674922a807bf64bb5ba143f3be859de",
+      "processTip": "bb12a9284674922a807bf64bb5ba143f3be859de",
+      "process": {
+        "commits": 10,
+        "taggedCommits": 10,
+        "tokensEst": 74500,
+        "kinds": {
+          "docs": 1,
+          "fix": 1,
+          "test": 1,
+          "implementation": 6,
+          "event": 1
+        },
+        "first": "2026-10-14T09:48:08.000Z",
+        "last": "2026-10-14T09:55:37.000Z",
+        "base": "39f60b1",
+        "baseTime": "2026-10-14T03:31:24-04:00"
+      },
+      "deployedSha": null,
+      "deployedAt": null,
+      "decision": "frozen",
+      "reason": "pinned to bb12a92",
+      "checkedAt": "2026-12-08T00:06:03.124Z"
+    },
+    "claude.cli.sonnet-5-5.spec": {
+      "tip": "7ad76dfb54e69b90db5ef63e92fe278d90565c11",
+      "processTip": "7ad76dfb54e69b90db5ef63e92fe278d90565c11",
+      "process": {
+        "commits": 27,
+        "taggedCommits": 27,
+        "tokensEst": 95300,
+        "kinds": {
+          "docs": 2,
+          "fix": 4,
+          "test": 6,
+          "implementation": 14,
+          "event": 1
+        },
+        "first": "2026-10-14T08:45:07.000Z",
+        "last": "2026-10-14T09:04:07.000Z",
+        "base": "67efebf",
+        "baseTime": "2026-10-14T03:32:12-04:00"
+      },
+      "deployedSha": null,
+      "deployedAt": null,
+      "decision": "frozen",
+      "reason": "pinned to 7ad76df",
+      "checkedAt": "2026-12-08T00:06:03.124Z"
+    },
+    "claude.cli.sonnet-5-5.steering": {
+      "tip": "649c5f574537c32547defc16c5dcdc61b2c72283",
+      "processTip": "649c5f574537c32547defc16c5dcdc61b2c72283",
+      "process": {
+        "commits": 25,
+        "taggedCommits": 25,
+        "tokensEst": 62000,
+        "kinds": {
+          "docs": 1,
+          "fix": 4,
+          "implementation": 18,
+          "test": 1,
+          "event": 1
+        },
+        "first": "2026-10-14T15:29:38.000Z",
+        "last": "2026-10-14T15:41:44.000Z",
+        "base": "5483a77",
+        "baseTime": "2026-10-14T03:32:13-04:00"
+      },
+      "deployedSha": null,
+      "deployedAt": null,
+      "decision": "frozen",
+      "reason": "pinned to 649c5f5",
+      "checkedAt": "2026-12-08T00:06:03.124Z"
+    },
+    "claude.cli.sonnet-5-5.vibe": {
+      "tip": "f3176514dd0df6e5ee36ae319df8e359f15aa5c1",
+      "processTip": "f3176514dd0df6e5ee36ae319df8e359f15aa5c1",
+      "process": {
+        "commits": 10,
+        "taggedCommits": 10,
+        "tokensEst": 26400,
+        "kinds": {
+          "docs": 1,
+          "implementation": 8,
+          "event": 1
+        },
+        "first": "2026-10-14T15:42:43.000Z",
+        "last": "2026-10-14T15:45:28.000Z",
+        "base": "c96cd02",
+        "baseTime": "2026-10-14T03:32:11-04:00"
+      },
+      "deployedSha": null,
+      "deployedAt": null,
+      "decision": "frozen",
+      "reason": "pinned to f317651",
+      "checkedAt": "2026-12-08T00:06:03.124Z"
+    },
+    "claude.vibe": {
+      "tip": "db459955483d03d34d2b180e9e6988a3e9c4ba43",
+      "processTip": "db459955483d03d34d2b180e9e6988a3e9c4ba43",
+      "process": {
+        "commits": 4,
+        "taggedCommits": 3,
+        "tokensEst": 0,
+        "kinds": {
+          "docs": 3
+        },
+        "first": "2026-06-16T12:10:46.000Z",
+        "last": "2026-12-07T23:45:51.000Z",
+        "base": "d6a0d1e",
+        "baseTime": "2026-06-16T04:04:28-04:00"
+      },
+      "deployedSha": "db459955483d03d34d2b180e9e6988a3e9c4ba43",
+      "deployedAt": null,
+      "decision": "seeded",
+      "reason": "first run of the incremental board: the live site already serves this code",
+      "checkedAt": "2026-12-08T00:06:03.124Z"
+    },
+    "codex.vibe": {
+      "tip": "0366dc4a5015f260689be6cafcf9f2ae12ccdc72",
+      "processTip": "0366dc4a5015f260689be6cafcf9f2ae12ccdc72",
+      "process": {
+        "commits": 4,
+        "taggedCommits": 3,
+        "tokensEst": 0,
+        "kinds": {
+          "docs": 3
+        },
+        "first": "2026-06-16T09:29:16.000Z",
+        "last": "2026-12-07T23:45:52.000Z",
+        "base": "d6a0d1e",
+        "baseTime": "2026-06-16T04:04:28-04:00"
+      },
+      "deployedSha": "0366dc4a5015f260689be6cafcf9f2ae12ccdc72",
+      "deployedAt": null,
+      "decision": "seeded",
+      "reason": "first run of the incremental board: the live site already serves this code",
+      "checkedAt": "2026-12-08T00:06:03.124Z"
+    },
+    "develop.kiro.vibe": {
+      "tip": "91d8f5a7a43449eeb0ea9271c02d0f1f5817e0f4",
+      "processTip": "91d8f5a7a43449eeb0ea9271c02d0f1f5817e0f4",
+      "process": {
+        "commits": 4,
+        "taggedCommits": 3,
+        "tokensEst": 0,
+        "kinds": {
+          "docs": 3
+        },
+        "first": "2026-06-16T09:09:02.000Z",
+        "last": "2026-12-07T23:45:56.000Z",
+        "base": "d6a0d1e",
+        "baseTime": "2026-06-16T04:04:28-04:00"
+      },
+      "deployedSha": "91d8f5a7a43449eeb0ea9271c02d0f1f5817e0f4",
+      "deployedAt": null,
+      "decision": "seeded",
+      "reason": "first run of the incremental board: the live site already serves this code",
+      "checkedAt": "2026-12-08T00:06:03.124Z"
+    },
+    "gemini.antigravity.vibe": {
+      "tip": "627c365297fd691cef3281fb6ec9e86b04bb58b7",
+      "processTip": "627c365297fd691cef3281fb6ec9e86b04bb58b7",
+      "process": {
+        "commits": 6,
+        "taggedCommits": 3,
+        "tokensEst": 0,
+        "kinds": {
+          "docs": 3
+        },
+        "first": "2026-06-24T07:18:19.000Z",
+        "last": "2026-12-07T23:45:57.000Z",
+        "base": "d6a0d1e",
+        "baseTime": "2026-06-16T04:04:28-04:00"
+      },
+      "deployedSha": "627c365297fd691cef3281fb6ec9e86b04bb58b7",
+      "deployedAt": null,
+      "decision": "seeded",
+      "reason": "first run of the incremental board: the live site already serves this code",
+      "checkedAt": "2026-12-08T00:06:03.124Z"
+    },
+    "kirocrew.auto.spec": {
+      "tip": "1fb4353a05157eb1916545aa594ee9437884f7ff",
+      "processTip": "1fb4353a05157eb1916545aa594ee9437884f7ff",
+      "process": {
+        "commits": 14,
+        "taggedCommits": 10,
+        "tokensEst": 93300,
+        "kinds": {
+          "docs": 6,
+          "test": 2,
+          "feat": 1,
+          "setup": 4
+        },
+        "first": "2026-12-04T19:42:41.000Z",
+        "last": "2026-12-04T21:36:45.000Z",
+        "base": "4109806",
+        "baseTime": "2026-12-04T19:29:35Z"
+      },
+      "deployedSha": null,
+      "deployedAt": null,
+      "decision": "frozen",
+      "reason": "pinned to 1fb4353",
+      "checkedAt": "2026-12-08T00:06:03.124Z"
+    }
+  },
+  "tags": {
+    "cerebras.vibe/first": {
+      "sha": "0a6ffbd4dc4ede3857f7a8ef12dbd6e400ca5be0",
+      "from": "d6a0d1e9fa5f6721ed02222ff8b10397c0e9552e",
+      "computedAt": "2026-12-08T00:08:00.506Z",
+      "row": {
+        "tag": "cerebras.vibe/first",
+        "name": "first",
+        "sha": "0a6ffbd4dc4ede3857f7a8ef12dbd6e400ca5be0",
+        "sha7": "0a6ffbd",
+        "date": "2026-06-19T09:57:07-04:00",
+        "from": "d6a0d1e",
+        "metrics": {
+          "sloc": 2235,
+          "fileCount": 15,
+          "avgFileSize": 149,
+          "bundleSize": 360,
+          "maintainability": 113.7,
+          "maxComplexity": 121,
+          "duplication": 3,
+          "securityIssues": 42,
+          "tsErrors": 40,
+          "unusedExports": 27,
+          "commits": 7,
+          "churn": 7803,
+          "coverage": 0,
+          "lighthouseA11y": 50,
+          "depCount": 19,
+          "bundleWeight": 357
+        },
+        "marked": [],
+        "naReasons": {},
+        "metricsSource": "legacy collector at 0a6ffbd (built, 2026-12-08)",
+        "commits": 2,
+        "churn": 7567,
+        "days": 3.2,
+        "first": "2026-06-16T09:26:09.000Z",
+        "last": "2026-06-19T13:57:07.000Z",
+        "tokens": {
+          "sum": null,
+          "tagged": 0,
+          "unknown": 0,
+          "untagged": 2
+        },
+        "kinds": {},
+        "merges": {
+          "feature": 0,
+          "hotfix": 0,
+          "detail": [],
+          "lookups": 2,
+          "lookupErrors": 0,
+          "prLookup": true
+        }
+      }
+    },
+    "claude.cli.opus-5-5.spec/first": {
+      "sha": "78bb4f998d42fb07c4865fc375d613a01da461d2",
+      "from": "d6a0d1e9fa5f6721ed02222ff8b10397c0e9552e",
+      "computedAt": "2026-12-08T00:06:29.849Z",
+      "row": {
+        "tag": "claude.cli.opus-5-5.spec/first",
+        "name": "first",
+        "sha": "78bb4f998d42fb07c4865fc375d613a01da461d2",
+        "sha7": "78bb4f9",
+        "date": "2026-10-14T05:46:44-04:00",
+        "from": "d6a0d1e",
+        "metrics": {
+          "sloc": 2281,
+          "fileCount": 10,
+          "avgFileSize": 134,
+          "bundleSize": 465.8,
+          "maintainability": 108.1,
+          "maxComplexity": 46,
+          "duplication": 0,
+          "securityIssues": 0,
+          "tsErrors": null,
+          "unusedExports": 16,
+          "commits": 33,
+          "churn": 5675,
+          "coverage": 96.5,
+          "lighthouseA11y": 50,
+          "depCount": 11,
+          "bundleWeight": 465.4
+        },
+        "marked": [
+          "sloc",
+          "avgFileSize",
+          "maintainability",
+          "maxComplexity",
+          "unusedExports",
+          "coverage",
+          "lighthouseA11y"
+        ],
+        "naReasons": {
+          "tsErrors": "JavaScript project (no tsconfig), strict TypeScript check not applicable"
+        },
+        "metricsSource": "frozen results.json (measured at the result commit)",
+        "commits": 35,
+        "churn": 6149,
+        "days": 0.1,
+        "first": "2026-10-14T07:32:10.000Z",
+        "last": "2026-10-14T09:46:44.000Z",
+        "tokens": {
+          "sum": 150800,
+          "tagged": 35,
+          "unknown": 0,
+          "untagged": 0
+        },
+        "kinds": {
+          "docs": 4,
+          "fix": 4,
+          "test": 7,
+          "implementation": 19,
+          "event": 1
+        },
+        "merges": {
+          "feature": 0,
+          "hotfix": 0,
+          "detail": [],
+          "lookups": 35,
+          "lookupErrors": 0,
+          "prLookup": true
+        }
+      }
+    },
+    "claude.cli.opus-5-5.steering/first": {
+      "sha": "d35402f3a954678ec205c5eb55dde49d15ec4142",
+      "from": "d6a0d1e9fa5f6721ed02222ff8b10397c0e9552e",
+      "computedAt": "2026-12-08T00:06:39.916Z",
+      "row": {
+        "tag": "claude.cli.opus-5-5.steering/first",
+        "name": "first",
+        "sha": "d35402f3a954678ec205c5eb55dde49d15ec4142",
+        "sha7": "d35402f",
+        "date": "2026-10-14T06:28:05-04:00",
+        "from": "d6a0d1e",
+        "metrics": {
+          "sloc": 2006,
+          "fileCount": 22,
+          "avgFileSize": 87,
+          "bundleSize": 465.9,
+          "maintainability": 106.3,
+          "maxComplexity": 78,
+          "duplication": 0,
+          "securityIssues": 0,
+          "tsErrors": 0,
+          "unusedExports": 18,
+          "commits": 16,
+          "churn": 4759,
+          "coverage": 28.4,
+          "lighthouseA11y": 50,
+          "depCount": 12,
+          "bundleWeight": 465.3
+        },
+        "marked": [
+          "sloc",
+          "avgFileSize",
+          "maintainability",
+          "maxComplexity",
+          "unusedExports",
+          "coverage",
+          "lighthouseA11y"
+        ],
+        "naReasons": {},
+        "metricsSource": "frozen results.json (measured at the result commit)",
+        "commits": 18,
+        "churn": 5121,
+        "days": 0.1,
+        "first": "2026-10-14T07:32:11.000Z",
+        "last": "2026-10-14T10:28:05.000Z",
+        "tokens": {
+          "sum": 89000,
+          "tagged": 18,
+          "unknown": 0,
+          "untagged": 0
+        },
+        "kinds": {
+          "docs": 2,
+          "fix": 2,
+          "implementation": 12,
+          "test": 1,
+          "event": 1
+        },
+        "merges": {
+          "feature": 0,
+          "hotfix": 0,
+          "detail": [],
+          "lookups": 18,
+          "lookupErrors": 0,
+          "prLookup": true
+        }
+      }
+    },
+    "claude.cli.opus-5-5.vibe/first": {
+      "sha": "bb12a9284674922a807bf64bb5ba143f3be859de",
+      "from": "d6a0d1e9fa5f6721ed02222ff8b10397c0e9552e",
+      "computedAt": "2026-12-08T00:06:09.971Z",
+      "row": {
+        "tag": "claude.cli.opus-5-5.vibe/first",
+        "name": "first",
+        "sha": "bb12a9284674922a807bf64bb5ba143f3be859de",
+        "sha7": "bb12a92",
+        "date": "2026-10-14T05:55:37-04:00",
+        "from": "d6a0d1e",
+        "metrics": {
+          "sloc": 1041,
+          "fileCount": 15,
+          "avgFileSize": 69,
+          "bundleSize": 462.1,
+          "maintainability": 105.8,
+          "maxComplexity": 26,
+          "duplication": 0,
+          "securityIssues": 0,
+          "tsErrors": null,
+          "unusedExports": 13,
+          "commits": 9,
+          "churn": 3807,
+          "coverage": 31,
+          "lighthouseA11y": 50,
+          "depCount": 10,
+          "bundleWeight": 455.7
+        },
+        "marked": [
+          "sloc",
+          "avgFileSize",
+          "maintainability",
+          "maxComplexity",
+          "unusedExports",
+          "coverage",
+          "lighthouseA11y"
+        ],
+        "naReasons": {
+          "tsErrors": "JavaScript project (no tsconfig), strict TypeScript check not applicable"
+        },
+        "metricsSource": "frozen results.json (measured at the result commit)",
+        "commits": 11,
+        "churn": 4150,
+        "days": 0.1,
+        "first": "2026-10-14T07:31:24.000Z",
+        "last": "2026-10-14T09:55:37.000Z",
+        "tokens": {
+          "sum": 94500,
+          "tagged": 11,
+          "unknown": 0,
+          "untagged": 0
+        },
+        "kinds": {
+          "docs": 2,
+          "fix": 1,
+          "test": 1,
+          "implementation": 6,
+          "event": 1
+        },
+        "merges": {
+          "feature": 0,
+          "hotfix": 0,
+          "detail": [],
+          "lookups": 11,
+          "lookupErrors": 0,
+          "prLookup": true
+        }
+      }
+    },
+    "claude.cli.sonnet-5-5.spec/first": {
+      "sha": "7ad76dfb54e69b90db5ef63e92fe278d90565c11",
+      "from": "d6a0d1e9fa5f6721ed02222ff8b10397c0e9552e",
+      "computedAt": "2026-12-08T00:07:00.815Z",
+      "row": {
+        "tag": "claude.cli.sonnet-5-5.spec/first",
+        "name": "first",
+        "sha": "7ad76dfb54e69b90db5ef63e92fe278d90565c11",
+        "sha7": "7ad76df",
+        "date": "2026-10-14T05:04:07-04:00",
+        "from": "d6a0d1e",
+        "metrics": {
+          "sloc": 1494,
+          "fileCount": 10,
+          "avgFileSize": 75,
+          "bundleSize": 448,
+          "maintainability": 109.3,
+          "maxComplexity": 37,
+          "duplication": 0,
+          "securityIssues": 0,
+          "tsErrors": null,
+          "unusedExports": 0,
+          "commits": 26,
+          "churn": 5083,
+          "coverage": 96.5,
+          "lighthouseA11y": 50,
+          "depCount": 12,
+          "bundleWeight": 447.7
+        },
+        "marked": [
+          "sloc",
+          "avgFileSize",
+          "maintainability",
+          "maxComplexity",
+          "unusedExports",
+          "coverage",
+          "lighthouseA11y"
+        ],
+        "naReasons": {
+          "tsErrors": "JavaScript project (no tsconfig), strict TypeScript check not applicable"
+        },
+        "metricsSource": "frozen results.json (measured at the result commit)",
+        "commits": 28,
+        "churn": 5557,
+        "days": 0.1,
+        "first": "2026-10-14T07:32:12.000Z",
+        "last": "2026-10-14T09:04:07.000Z",
+        "tokens": {
+          "sum": 95300,
+          "tagged": 28,
+          "unknown": 0,
+          "untagged": 0
+        },
+        "kinds": {
+          "docs": 3,
+          "fix": 4,
+          "test": 6,
+          "implementation": 14,
+          "event": 1
+        },
+        "merges": {
+          "feature": 0,
+          "hotfix": 0,
+          "detail": [],
+          "lookups": 28,
+          "lookupErrors": 0,
+          "prLookup": true
+        }
+      }
+    },
+    "claude.cli.sonnet-5-5.steering/first": {
+      "sha": "649c5f574537c32547defc16c5dcdc61b2c72283",
+      "from": "d6a0d1e9fa5f6721ed02222ff8b10397c0e9552e",
+      "computedAt": "2026-12-08T00:07:14.562Z",
+      "row": {
+        "tag": "claude.cli.sonnet-5-5.steering/first",
+        "name": "first",
+        "sha": "649c5f574537c32547defc16c5dcdc61b2c72283",
+        "sha7": "649c5f5",
+        "date": "2026-10-14T11:41:44-04:00",
+        "from": "d6a0d1e",
+        "metrics": {
+          "sloc": 1786,
+          "fileCount": 20,
+          "avgFileSize": 81,
+          "bundleSize": 463,
+          "maintainability": 106.6,
+          "maxComplexity": 46,
+          "duplication": 0,
+          "securityIssues": 0,
+          "tsErrors": null,
+          "unusedExports": 6,
+          "commits": 24,
+          "churn": 4497,
+          "coverage": 31.6,
+          "lighthouseA11y": 50,
+          "depCount": 10,
+          "bundleWeight": 462.6
+        },
+        "marked": [
+          "sloc",
+          "avgFileSize",
+          "maintainability",
+          "maxComplexity",
+          "unusedExports",
+          "coverage",
+          "lighthouseA11y"
+        ],
+        "naReasons": {
+          "tsErrors": "JavaScript project (no tsconfig), strict TypeScript check not applicable"
+        },
+        "metricsSource": "frozen results.json (measured at the result commit)",
+        "commits": 26,
+        "churn": 4859,
+        "days": 0.3,
+        "first": "2026-10-14T07:32:13.000Z",
+        "last": "2026-10-14T15:41:44.000Z",
+        "tokens": {
+          "sum": 62000,
+          "tagged": 26,
+          "unknown": 0,
+          "untagged": 0
+        },
+        "kinds": {
+          "docs": 2,
+          "fix": 4,
+          "implementation": 18,
+          "test": 1,
+          "event": 1
+        },
+        "merges": {
+          "feature": 0,
+          "hotfix": 0,
+          "detail": [],
+          "lookups": 26,
+          "lookupErrors": 0,
+          "prLookup": true
+        }
+      }
+    },
+    "claude.cli.sonnet-5-5.vibe/first": {
+      "sha": "f3176514dd0df6e5ee36ae319df8e359f15aa5c1",
+      "from": "d6a0d1e9fa5f6721ed02222ff8b10397c0e9552e",
+      "computedAt": "2026-12-08T00:06:45.737Z",
+      "row": {
+        "tag": "claude.cli.sonnet-5-5.vibe/first",
+        "name": "first",
+        "sha": "f3176514dd0df6e5ee36ae319df8e359f15aa5c1",
+        "sha7": "f317651",
+        "date": "2026-10-14T11:45:28-04:00",
+        "from": "d6a0d1e",
+        "metrics": {
+          "sloc": 645,
+          "fileCount": 9,
+          "avgFileSize": 81,
+          "bundleSize": 369.7,
+          "maintainability": 122.9,
+          "maxComplexity": 56,
+          "duplication": 0,
+          "securityIssues": 2,
+          "tsErrors": null,
+          "unusedExports": 15,
+          "commits": 9,
+          "churn": 3472,
+          "coverage": 0,
+          "lighthouseA11y": 50,
+          "depCount": 9,
+          "bundleWeight": 366.4
+        },
+        "marked": [
+          "sloc",
+          "avgFileSize",
+          "maintainability",
+          "maxComplexity",
+          "unusedExports",
+          "coverage",
+          "lighthouseA11y"
+        ],
+        "naReasons": {
+          "tsErrors": "JavaScript project (no tsconfig), strict TypeScript check not applicable"
+        },
+        "metricsSource": "frozen results.json (measured at the result commit)",
+        "commits": 11,
+        "churn": 3815,
+        "days": 0.3,
+        "first": "2026-10-14T07:32:11.000Z",
+        "last": "2026-10-14T15:45:28.000Z",
+        "tokens": {
+          "sum": 26400,
+          "tagged": 11,
+          "unknown": 0,
+          "untagged": 0
+        },
+        "kinds": {
+          "docs": 2,
+          "implementation": 8,
+          "event": 1
+        },
+        "merges": {
+          "feature": 0,
+          "hotfix": 0,
+          "detail": [],
+          "lookups": 11,
+          "lookupErrors": 0,
+          "prLookup": true
+        }
+      }
+    },
+    "claude.vibe/first": {
+      "sha": "590a6cc63b79876d921918eca7125c2fde23f958",
+      "from": "d6a0d1e9fa5f6721ed02222ff8b10397c0e9552e",
+      "computedAt": "2026-12-08T00:07:27.032Z",
+      "row": {
+        "tag": "claude.vibe/first",
+        "name": "first",
+        "sha": "590a6cc63b79876d921918eca7125c2fde23f958",
+        "sha7": "590a6cc",
+        "date": "2026-06-16T08:10:46-04:00",
+        "from": "d6a0d1e",
+        "metrics": {
+          "sloc": 974,
+          "fileCount": 14,
+          "avgFileSize": 70,
+          "bundleSize": 418,
+          "maintainability": 84.5,
+          "maxComplexity": 27,
+          "duplication": 0,
+          "securityIssues": 8,
+          "tsErrors": 0,
+          "unusedExports": 6,
+          "commits": 6,
+          "churn": 3258,
+          "coverage": 0,
+          "lighthouseA11y": 50,
+          "depCount": 11,
+          "bundleWeight": 417
+        },
+        "marked": [],
+        "naReasons": {},
+        "metricsSource": "legacy collector at 590a6cc (built, 2026-12-08)",
+        "commits": 1,
+        "churn": 3022,
+        "days": 0,
+        "first": "2026-06-16T12:10:46.000Z",
+        "last": "2026-06-16T12:10:46.000Z",
+        "tokens": {
+          "sum": null,
+          "tagged": 0,
+          "unknown": 0,
+          "untagged": 1
+        },
+        "kinds": {},
+        "merges": {
+          "feature": 0,
+          "hotfix": 0,
+          "detail": [],
+          "lookups": 1,
+          "lookupErrors": 0,
+          "prLookup": true
+        }
+      }
+    },
+    "codex.vibe/first": {
+      "sha": "4b4fb915b615657aedb52f9446132b8edb65447b",
+      "from": "d6a0d1e9fa5f6721ed02222ff8b10397c0e9552e",
+      "computedAt": "2026-12-08T00:07:41.598Z",
+      "row": {
+        "tag": "codex.vibe/first",
+        "name": "first",
+        "sha": "4b4fb915b615657aedb52f9446132b8edb65447b",
+        "sha7": "4b4fb91",
+        "date": "2026-06-16T05:29:16-04:00",
+        "from": "d6a0d1e",
+        "metrics": {
+          "sloc": 1407,
+          "fileCount": 14,
+          "avgFileSize": 101,
+          "bundleSize": 474,
+          "maintainability": 94.7,
+          "maxComplexity": 86,
+          "duplication": 0,
+          "securityIssues": 14,
+          "tsErrors": 0,
+          "unusedExports": 9,
+          "commits": 6,
+          "churn": 4841,
+          "coverage": 0,
+          "lighthouseA11y": 50,
+          "depCount": 9,
+          "bundleWeight": 465
+        },
+        "marked": [],
+        "naReasons": {},
+        "metricsSource": "legacy collector at 4b4fb91 (built, 2026-12-08)",
+        "commits": 1,
+        "churn": 4605,
+        "days": 0,
+        "first": "2026-06-16T09:29:16.000Z",
+        "last": "2026-06-16T09:29:16.000Z",
+        "tokens": {
+          "sum": null,
+          "tagged": 0,
+          "unknown": 0,
+          "untagged": 1
+        },
+        "kinds": {},
+        "merges": {
+          "feature": 0,
+          "hotfix": 0,
+          "detail": [],
+          "lookups": 1,
+          "lookupErrors": 0,
+          "prLookup": true
+        }
+      }
+    },
+    "develop.kiro.vibe/first": {
+      "sha": "fc5b82e2e4f4a25b60f983ea619b25debf7a2d15",
+      "from": "d6a0d1e9fa5f6721ed02222ff8b10397c0e9552e",
+      "computedAt": "2026-12-08T00:08:15.996Z",
+      "row": {
+        "tag": "develop.kiro.vibe/first",
+        "name": "first",
+        "sha": "fc5b82e2e4f4a25b60f983ea619b25debf7a2d15",
+        "sha7": "fc5b82e",
+        "date": "2026-06-16T05:09:02-04:00",
+        "from": "d6a0d1e",
+        "metrics": {
+          "sloc": 1475,
+          "fileCount": 15,
+          "avgFileSize": 98,
+          "bundleSize": 345,
+          "maintainability": 101.3,
+          "maxComplexity": 34,
+          "duplication": 0.7,
+          "securityIssues": 14,
+          "tsErrors": 0,
+          "unusedExports": 14,
+          "commits": 6,
+          "churn": 4445,
+          "coverage": 0,
+          "lighthouseA11y": 50,
+          "depCount": 13,
+          "bundleWeight": 344
+        },
+        "marked": [],
+        "naReasons": {},
+        "metricsSource": "legacy collector at fc5b82e (built, 2026-12-08)",
+        "commits": 1,
+        "churn": 4209,
+        "days": 0,
+        "first": "2026-06-16T09:09:02.000Z",
+        "last": "2026-06-16T09:09:02.000Z",
+        "tokens": {
+          "sum": null,
+          "tagged": 0,
+          "unknown": 0,
+          "untagged": 1
+        },
+        "kinds": {},
+        "merges": {
+          "feature": 0,
+          "hotfix": 0,
+          "detail": [],
+          "lookups": 1,
+          "lookupErrors": 0,
+          "prLookup": true
+        }
+      }
+    },
+    "gemini.antigravity.vibe/first": {
+      "sha": "6872c79ec67fe7088d2e3d152ed37ecf1acd29d9",
+      "from": "d6a0d1e9fa5f6721ed02222ff8b10397c0e9552e",
+      "computedAt": "2026-12-08T00:08:28.187Z",
+      "row": {
+        "tag": "gemini.antigravity.vibe/first",
+        "name": "first",
+        "sha": "6872c79ec67fe7088d2e3d152ed37ecf1acd29d9",
+        "sha7": "6872c79",
+        "date": "2026-06-24T04:24:05-04:00",
+        "from": "d6a0d1e",
+        "metrics": {
+          "sloc": 1750,
+          "fileCount": 7,
+          "avgFileSize": 250,
+          "bundleSize": 321,
+          "maintainability": 97.8,
+          "maxComplexity": 31,
+          "duplication": 0.4,
+          "securityIssues": 14,
+          "tsErrors": 0,
+          "unusedExports": 7,
+          "commits": 8,
+          "churn": 4684,
+          "coverage": 0,
+          "lighthouseA11y": 50,
+          "depCount": 10,
+          "bundleWeight": 319
+        },
+        "marked": [],
+        "naReasons": {},
+        "metricsSource": "legacy collector at 6872c79 (built, 2026-12-08)",
+        "commits": 3,
+        "churn": 4448,
+        "days": 0,
+        "first": "2026-06-24T07:18:19.000Z",
+        "last": "2026-06-24T08:24:05.000Z",
+        "tokens": {
+          "sum": null,
+          "tagged": 0,
+          "unknown": 0,
+          "untagged": 3
+        },
+        "kinds": {},
+        "merges": {
+          "feature": 0,
+          "hotfix": 0,
+          "detail": [],
+          "lookups": 3,
+          "lookupErrors": 0,
+          "prLookup": true
+        }
+      }
+    },
+    "kirocrew.auto.spec/first": {
+      "sha": "1fb4353a05157eb1916545aa594ee9437884f7ff",
+      "from": "bd9c3bfc7d5bccc109d282a07ab7176b0f53101f",
+      "computedAt": "2026-12-08T00:08:37.054Z",
+      "row": {
+        "tag": "kirocrew.auto.spec/first",
+        "name": "first",
+        "sha": "1fb4353a05157eb1916545aa594ee9437884f7ff",
+        "sha7": "1fb4353",
+        "date": "2026-12-04T21:36:45Z",
+        "from": "bd9c3bf",
+        "metrics": {
+          "sloc": 2970,
+          "fileCount": 36,
+          "avgFileSize": 83,
+          "bundleSize": 461,
+          "maintainability": 107.3,
+          "maxComplexity": 58,
+          "duplication": 1.9,
+          "securityIssues": 0,
+          "tsErrors": 0,
+          "unusedExports": 0,
+          "commits": 17,
+          "churn": 7952,
+          "coverage": 96.6,
+          "lighthouseA11y": 50,
+          "depCount": 12,
+          "bundleWeight": 461
+        },
+        "marked": [],
+        "naReasons": {},
+        "metricsSource": "frozen results.json (measured at the result commit)",
+        "commits": 17,
+        "churn": 7952,
+        "days": 0.1,
+        "first": "2026-12-04T19:21:15.000Z",
+        "last": "2026-12-04T21:36:45.000Z",
+        "tokens": {
+          "sum": 93300,
+          "tagged": 10,
+          "unknown": 0,
+          "untagged": 7
+        },
+        "kinds": {
+          "docs": 6,
+          "test": 2,
+          "feat": 1,
+          "setup": 4
+        },
+        "merges": {
+          "feature": 0,
+          "hotfix": 0,
+          "detail": [],
+          "lookups": 16,
+          "lookupErrors": 0,
+          "prLookup": true
+        }
+      }
+    }
+  },
+  "updatedAt": "2026-12-08T00:06:03.124Z"
+}

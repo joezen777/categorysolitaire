@@ -1,5 +1,6 @@
 #!/usr/bin/env node
-// Standard card screenshots: one phone (390x844) and one desktop (1440x900) capture per card site.
+// Standard card screenshots: one phone (393x852, iPhone 15 Pro CSS size) and one desktop (1440x900) capture per card
+// site; the phone capture is the card front. Targets come from config/app-branches.json via the deploy script.
 //
 //   node scripts/capture-screenshots.mjs                       # every card on the board, live URLs
 //   node scripts/capture-screenshots.mjs --only claude-vibe,codex-vibe
@@ -22,7 +23,7 @@ const outDir = resolve(rootDir, values('--out')[0] || join('screenshots', 'cards
 const only = new Set(values('--only').flatMap(v => v.split(',')).filter(Boolean));
 
 const VIEWS = {
-  phone: { viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true, deviceScaleFactor: 1 },
+  phone: { viewport: { width: 393, height: 852 }, isMobile: true, hasTouch: true, deviceScaleFactor: 1 },
   desktop: { viewport: { width: 1440, height: 900 }, deviceScaleFactor: 1 },
 };
 
