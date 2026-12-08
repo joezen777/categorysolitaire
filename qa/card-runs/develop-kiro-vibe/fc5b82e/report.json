@@ -1,0 +1,25 @@
+{
+  "source": "qa-card-branches workflow (DOM observer)",
+  "branch": "develop.kiro.vibe",
+  "deployBranch": "develop-kiro-vibe",
+  "sha": "fc5b82e2e4f4a25b60f983ea619b25debf7a2d15",
+  "tag": "develop.kiro.vibe/first",
+  "generatedAt": "2026-12-08T00:17:08.952Z",
+  "viewport": "iphone-15-pro",
+  "harnessSha": "6bbcc831501c0939c0fc9cd8beffbd601ba9986b",
+  "runUrl": "https://github.com/joezen777/categorysolitaire/actions/runs/47951964499",
+  "outcome": "INCOMPLETE",
+  "stop": "POLICY_EXHAUSTED",
+  "actions": 1,
+  "seconds": 4.4,
+  "card": {
+    "stats": {}
+  },
+  "summary": {
+    "passed": true,
+    "cosmeticBugs": null,
+    "logicBugs": 0,
+    "uiBugs": 0,
+    "wins": 0
+  }
+}

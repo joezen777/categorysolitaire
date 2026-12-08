@@ -1,0 +1,25 @@
+{
+  "source": "qa-card-branches workflow (DOM observer)",
+  "branch": "gemini.antigravity.vibe",
+  "deployBranch": "gemini-vibe",
+  "sha": "6872c79ec67fe7088d2e3d152ed37ecf1acd29d9",
+  "tag": "gemini.antigravity.vibe/first",
+  "generatedAt": "2026-12-08T00:17:34.821Z",
+  "viewport": "iphone-15-pro",
+  "harnessSha": "6bbcc831501c0939c0fc9cd8beffbd601ba9986b",
+  "runUrl": "https://github.com/joezen777/categorysolitaire/actions/runs/47951964499",
+  "outcome": "NOT_STARTED",
+  "stop": "BOARD_NOT_RECOGNIZED",
+  "actions": 0,
+  "seconds": 1.8,
+  "card": {
+    "stats": {}
+  },
+  "summary": {
+    "passed": false,
+    "cosmeticBugs": null,
+    "logicBugs": 0,
+    "uiBugs": 0,
+    "wins": 0
+  }
+}

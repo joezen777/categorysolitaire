@@ -1,0 +1,25 @@
+{
+  "source": "qa-card-branches workflow (DOM observer)",
+  "branch": "claude.vibe",
+  "deployBranch": "claude-vibe",
+  "sha": "590a6cc63b79876d921918eca7125c2fde23f958",
+  "tag": "claude.vibe/first",
+  "generatedAt": "2026-12-08T00:16:22.755Z",
+  "viewport": "iphone-15-pro",
+  "harnessSha": "6bbcc831501c0939c0fc9cd8beffbd601ba9986b",
+  "runUrl": "https://github.com/joezen777/categorysolitaire/actions/runs/47951964499",
+  "outcome": "INCOMPLETE",
+  "stop": "BOARD_LOST_WITH_RUNTIME_ERROR",
+  "actions": 4,
+  "seconds": 5.5,
+  "card": {
+    "stats": {}
+  },
+  "summary": {
+    "passed": false,
+    "cosmeticBugs": null,
+    "logicBugs": 0,
+    "uiBugs": 1,
+    "wins": 0
+  }
+}

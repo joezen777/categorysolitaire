@@ -1,0 +1,25 @@
+{
+  "source": "qa-card-branches workflow (DOM observer)",
+  "branch": "claude.cli.sonnet-5-5.steering",
+  "deployBranch": "claude-cli-sonnet-5-5-steering",
+  "sha": "649c5f574537c32547defc16c5dcdc61b2c72283",
+  "tag": "claude.cli.sonnet-5-5.steering/first",
+  "generatedAt": "2026-12-08T00:16:54.363Z",
+  "viewport": "iphone-15-pro",
+  "harnessSha": "6bbcc831501c0939c0fc9cd8beffbd601ba9986b",
+  "runUrl": "https://github.com/joezen777/categorysolitaire/actions/runs/47951964499",
+  "outcome": "INCOMPLETE",
+  "stop": "POLICY_EXHAUSTED",
+  "actions": 0,
+  "seconds": 3.8,
+  "card": {
+    "stats": {}
+  },
+  "summary": {
+    "passed": true,
+    "cosmeticBugs": null,
+    "logicBugs": 0,
+    "uiBugs": 0,
+    "wins": 0
+  }
+}

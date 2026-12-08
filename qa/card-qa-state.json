@@ -28,5 +28,78 @@
       "note": "seeded (no QA)"
     }
   },
-  "updatedAt": "2026-12-07T23:33:48.935Z"
+  "updatedAt": "2026-12-08T00:17:45.327Z",
+  "tags": {
+    "kirocrew.auto.spec/first": {
+      "sha": "1fb4353a05157eb1916545aa594ee9437884f7ff",
+      "at": "2026-12-08T00:14:56.135Z",
+      "note": "report already on main"
+    },
+    "claude.cli.opus-5-5.vibe/first": {
+      "sha": "bb12a9284674922a807bf64bb5ba143f3be859de",
+      "at": "2026-12-08T00:17:45.327Z",
+      "outcome": "INCOMPLETE",
+      "runUrl": "https://github.com/joezen777/categorysolitaire/actions/runs/47951964499"
+    },
+    "claude.cli.opus-5-5.spec/first": {
+      "sha": "78bb4f998d42fb07c4865fc375d613a01da461d2",
+      "at": "2026-12-08T00:17:45.327Z",
+      "outcome": "INCOMPLETE",
+      "runUrl": "https://github.com/joezen777/categorysolitaire/actions/runs/47951964499"
+    },
+    "claude.cli.opus-5-5.steering/first": {
+      "sha": "d35402f3a954678ec205c5eb55dde49d15ec4142",
+      "at": "2026-12-08T00:17:45.327Z",
+      "outcome": "INCOMPLETE",
+      "runUrl": "https://github.com/joezen777/categorysolitaire/actions/runs/47951964499"
+    },
+    "claude.cli.sonnet-5-5.vibe/first": {
+      "sha": "f3176514dd0df6e5ee36ae319df8e359f15aa5c1",
+      "at": "2026-12-08T00:17:45.327Z",
+      "outcome": "INCOMPLETE",
+      "runUrl": "https://github.com/joezen777/categorysolitaire/actions/runs/47951964499"
+    },
+    "claude.cli.sonnet-5-5.spec/first": {
+      "sha": "7ad76dfb54e69b90db5ef63e92fe278d90565c11",
+      "at": "2026-12-08T00:17:45.327Z",
+      "outcome": "INCOMPLETE",
+      "runUrl": "https://github.com/joezen777/categorysolitaire/actions/runs/47951964499"
+    },
+    "claude.cli.sonnet-5-5.steering/first": {
+      "sha": "649c5f574537c32547defc16c5dcdc61b2c72283",
+      "at": "2026-12-08T00:17:45.327Z",
+      "outcome": "INCOMPLETE",
+      "runUrl": "https://github.com/joezen777/categorysolitaire/actions/runs/47951964499"
+    },
+    "claude.vibe/first": {
+      "sha": "590a6cc63b79876d921918eca7125c2fde23f958",
+      "at": "2026-12-08T00:17:45.327Z",
+      "outcome": "INCOMPLETE",
+      "runUrl": "https://github.com/joezen777/categorysolitaire/actions/runs/47951964499"
+    },
+    "codex.vibe/first": {
+      "sha": "4b4fb915b615657aedb52f9446132b8edb65447b",
+      "at": "2026-12-08T00:17:45.327Z",
+      "outcome": "INCOMPLETE",
+      "runUrl": "https://github.com/joezen777/categorysolitaire/actions/runs/47951964499"
+    },
+    "cerebras.vibe/first": {
+      "sha": "0a6ffbd4dc4ede3857f7a8ef12dbd6e400ca5be0",
+      "at": "2026-12-08T00:17:45.327Z",
+      "outcome": "NOT_STARTED",
+      "runUrl": "https://github.com/joezen777/categorysolitaire/actions/runs/47951964499"
+    },
+    "develop.kiro.vibe/first": {
+      "sha": "fc5b82e2e4f4a25b60f983ea619b25debf7a2d15",
+      "at": "2026-12-08T00:17:45.327Z",
+      "outcome": "INCOMPLETE",
+      "runUrl": "https://github.com/joezen777/categorysolitaire/actions/runs/47951964499"
+    },
+    "gemini.antigravity.vibe/first": {
+      "sha": "6872c79ec67fe7088d2e3d152ed37ecf1acd29d9",
+      "at": "2026-12-08T00:17:45.327Z",
+      "outcome": "NOT_STARTED",
+      "runUrl": "https://github.com/joezen777/categorysolitaire/actions/runs/47951964499"
+    }
+  }
 }

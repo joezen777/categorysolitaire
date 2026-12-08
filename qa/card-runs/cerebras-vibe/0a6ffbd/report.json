@@ -1,0 +1,25 @@
+{
+  "source": "qa-card-branches workflow (DOM observer)",
+  "branch": "cerebras.vibe",
+  "deployBranch": "cerebras-vibe",
+  "sha": "0a6ffbd4dc4ede3857f7a8ef12dbd6e400ca5be0",
+  "tag": "cerebras.vibe/first",
+  "generatedAt": "2026-12-08T00:17:17.102Z",
+  "viewport": "iphone-15-pro",
+  "harnessSha": "6bbcc831501c0939c0fc9cd8beffbd601ba9986b",
+  "runUrl": "https://github.com/joezen777/categorysolitaire/actions/runs/47951964499",
+  "outcome": "NOT_STARTED",
+  "stop": "BOARD_NOT_RECOGNIZED",
+  "actions": 0,
+  "seconds": 1.8,
+  "card": {
+    "stats": {}
+  },
+  "summary": {
+    "passed": false,
+    "cosmeticBugs": null,
+    "logicBugs": 0,
+    "uiBugs": 0,
+    "wins": 0
+  }
+}

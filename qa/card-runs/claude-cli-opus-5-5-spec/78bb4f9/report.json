@@ -1,0 +1,25 @@
+{
+  "source": "qa-card-branches workflow (DOM observer)",
+  "branch": "claude.cli.opus-5-5.spec",
+  "deployBranch": "claude-cli-opus-5-5-spec",
+  "sha": "78bb4f998d42fb07c4865fc375d613a01da461d2",
+  "tag": "claude.cli.opus-5-5.spec/first",
+  "generatedAt": "2026-12-08T00:15:36.224Z",
+  "viewport": "iphone-15-pro",
+  "harnessSha": "6bbcc831501c0939c0fc9cd8beffbd601ba9986b",
+  "runUrl": "https://github.com/joezen777/categorysolitaire/actions/runs/47951964499",
+  "outcome": "INCOMPLETE",
+  "stop": "POLICY_EXHAUSTED",
+  "actions": 1,
+  "seconds": 2.9,
+  "card": {
+    "stats": {}
+  },
+  "summary": {
+    "passed": true,
+    "cosmeticBugs": null,
+    "logicBugs": 0,
+    "uiBugs": 0,
+    "wins": 0
+  }
+}
