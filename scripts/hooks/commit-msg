@@ -1,0 +1,41 @@
+#!/bin/sh
+# commit-msg hook: rejects a commit whose subject has no token prefix (AGENTS.md "Commits (required)").
+# Self-contained (POSIX sh + grep -E) so it keeps working when an app branch, which has no scripts/, is checked out.
+# Mirrors checkSubject() in scripts/lib/commit-tokens.mjs; tests/commit-tokens.test.mjs runs both on one table.
+# Install: sh scripts/hooks/install.sh   (copies this file into the clone's hooks directory)
+msg_file="$1"
+[ -f "$msg_file" ] || exit 0
+subject=$(grep -v '^#' "$msg_file" | sed -n '/[^[:space:]]/{p;q;}' | sed 's/[[:space:]]*$//')
+[ -n "$subject" ] || exit 0   # empty message: git aborts the commit itself
+
+# Allowed without a prefix (backward compatible): merges, reverts, fixup!/squash!/amend! commits; the older
+# [tokens-est:N] / [tokens-est:unknown] form; the Kiro Crew pipeline's [~Nk tokens] form.
+if printf '%s\n' "$subject" | grep -Eq '^(Merge |Revert "|fixup! |squash! |amend! )'; then exit 0; fi
+if printf '%s\n' "$subject" | grep -Eq '\[tokens-est:([0-9]+|unknown)\]'; then exit 0; fi
+if printf '%s\n' "$subject" | grep -Eiq '\[~[0-9]+(\.[0-9]+)?k? tokens?\]'; then exit 0; fi
+
+reason="no <tokens>_ prefix"
+if printf '%s\n' "$subject" | grep -Eq '^([0-9]+|unknown)_[a-z0-9]+([._-][a-z0-9]+)*( \[[^]]+\])*$'; then
+  n=$(printf '%s\n' "$subject" | sed -n 's/^\([0-9][0-9]*\)_.*/\1/p')
+  if [ -z "$n" ]; then exit 0; fi                               # unknown_<description>
+  n=$(printf '%s\n' "$n" | sed 's/^0*\([0-9]\)/\1/')
+  if [ "${#n}" -le 7 ] && [ "$n" -le 2000000 ]; then exit 0; fi
+  reason="token count $n is not plausible for one commit"
+elif printf '%s\n' "$subject" | grep -Eiq '^[-+]?[0-9][0-9.,]*k?_'; then
+  reason="token prefix must be plain digits (no commas, k, decimals or sign) followed by a lowercase description"
+fi
+
+cat >&2 <<HELP
+commit-msg: rejected ($reason):
+    $subject
+
+Start the subject with <tokens>_<description>:
+  - tokens: your best estimate for THIS commit's task alone (not a running total), including sub-agents;
+    digits only; write unknown_<description> if you cannot estimate (never invent a precise-looking number)
+  - description: lowercase words joined by _ or -
+  - optional [kind:...] and [skip ci] after the description
+Example:  12000_add_hint_button [kind:feature]
+The older forms "[tokens-est:N] [kind:...] message" and "... [~Nk tokens]" are still accepted.
+See AGENTS.md "Commits (required)".
+HELP
+exit 1

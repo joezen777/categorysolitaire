@@ -8,6 +8,7 @@ import { execFileSync } from 'node:child_process';
 import { join, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { loadApps } from '../lib/app-config.mjs';
+import { summarizeTokens, checkSubject, coverageText, sourceMixText, FORMAT_HELP } from '../lib/commit-tokens.mjs';
 
 const root = join(dirname(fileURLToPath(import.meta.url)), '..', '..');
 const readJson = (p, fallback) => (existsSync(p) ? JSON.parse(readFileSync(p, 'utf8')) : fallback);
@@ -32,29 +33,59 @@ export function remoteTips(repo) {
 
 const prFromMessage = m => Number((m.match(/^Merge pull request #(\d+) from /) || [])[1]) || null;
 
-/** PR merges on `branch` in base..tip (first-parent). Returns {merge: bool, pr: number|null, via}. */
+/** PR merges on `branch` in base..tip (first-parent). Returns {merge, pr: number|null, via, status, commits: [{sha, parents, subject}]}. */
 export function detectMerge(repo, branch, base, tip, api = gh) {
   let commits = [], status = 'unknown';
   try {
     const cmp = api(`repos/${repo}/compare/${base}...${tip}`);
     status = cmp.status; commits = cmp.commits || [];
   } catch { status = 'unknown'; }
+  const range = commits.map(c => ({ sha: c.sha, parents: (c.parents || []).map(p => p.sha), subject: String(c.commit?.message || '').split('\n')[0] }));
   const bySha = new Map(commits.map(c => [c.sha, c]));
   const firstParent = [];
   const head = commits.find(c => c.sha.startsWith(tip));
   for (let c = head; c && firstParent.length < 50; c = bySha.get(c.parents?.[0]?.sha)) firstParent.push(c);
   if (!firstParent.length) firstParent.push({ sha: tip, parents: [], commit: { message: '' } }); // diverged/unknown: look at tip only
   for (const c of firstParent) {
-    if ((c.parents || []).length > 1) return { merge: true, pr: prFromMessage(c.commit?.message || ''), via: `merge commit ${c.sha.slice(0, 7)}`, status };
+    if ((c.parents || []).length > 1) return { merge: true, pr: prFromMessage(c.commit?.message || ''), via: `merge commit ${c.sha.slice(0, 7)}`, status, commits: range };
   }
   // Squash/rebase merges: the GitHub API links the commit to a merged PR whose base is this branch.
   for (const c of firstParent.slice(0, 10)) {
     try {
       const pr = api(`repos/${repo}/commits/${c.sha}/pulls`).find(p => p.merged_at && p.base?.ref === branch);
-      if (pr) return { merge: true, pr: pr.number, via: `PR #${pr.number} (squash/rebase) at ${c.sha.slice(0, 7)}`, status };
+      if (pr) return { merge: true, pr: pr.number, via: `PR #${pr.number} (squash/rebase) at ${c.sha.slice(0, 7)}`, status, commits: range };
     } catch { /* no association */ }
   }
-  return { merge: false, pr: null, via: `${firstParent.length} new commit(s), none from a PR merge`, status };
+  return { merge: false, pr: null, via: `${firstParent.length} new commit(s), none from a PR merge`, status, commits: range };
+}
+
+/**
+ * Token report for one newly arrived range on a card branch: coverage (scripts/lib/commit-tokens.mjs) and the
+ * commits whose subject does not follow the AGENTS.md standard. A warning only; never blocks QA.
+ */
+export function tokenRangeReport(branch, base, tip, commits, pr = null) {
+  const tokens = summarizeTokens(commits || []);
+  const nonConforming = (commits || []).map(c => ({ sha7: c.sha.slice(0, 7), subject: c.subject, ...checkSubject(c.subject) })).filter(c => !c.ok);
+  return { branch, range: `${base.slice(0, 7)}..${tip.slice(0, 7)}`, pr, available: (commits || []).length > 0, tokens, nonConforming };
+}
+
+/** Markdown for the job summary / PR comment. */
+export function renderTokenReports(reports) {
+  if (!reports.length) return '';
+  const out = ['### Commit token check (newly merged ranges)', ''];
+  for (const r of reports) {
+    const head = `**${r.branch}** \`${r.range}\`${r.pr ? ` (PR #${r.pr})` : ''}`;
+    if (!r.available) { out.push(`- ${head}: commit list unavailable from the compare API; not checked`); continue; }
+    const total = r.tokens.sum === null ? 'N/A' : `${r.tokens.sum.toLocaleString('en-US')}${r.tokens.lowerBound ? ' (lower bound)' : ''}`;
+    out.push(`- ${head}: tokens ${total}; ${coverageText(r.tokens)}; sources: ${sourceMixText(r.tokens)}`);
+    if (r.nonConforming.length) {
+      out.push(`  - ⚠ ${r.nonConforming.length} commit subject(s) do not follow the AGENTS.md token standard:`);
+      for (const c of r.nonConforming.slice(0, 20)) out.push(`    - \`${c.sha7}\` ${c.subject.replace(/[`|]/g, '\'')} — ${c.why}`);
+    }
+    for (const w of r.tokens.warnings.slice(0, 10)) out.push(`  - ⚠ \`${w.sha7}\` ${w.message}`);
+  }
+  if (reports.some(r => r.nonConforming.length)) out.push('', `Format: ${FORMAT_HELP}`);
+  return out.join('\n') + '\n';
 }
 
 /** Tags on the remote, peeled to their commit: { 'claude.vibe/first': sha }. One cheap `git ls-remote --tags`. */
@@ -94,7 +125,7 @@ export function existingReports(base = root) {
  * Returns { runs, updates (branch state), tagUpdates (tag state), notes }.
  */
 export function plan({ event, branch = 'all', viewport = 'iphone-15-pro', target = 'tips', state, tips, tags = {}, reports = new Set(), repo, api = gh, now = new Date().toISOString(), all = cards() }) {
-  const runs = [], updates = {}, tagUpdates = {}, notes = [];
+  const runs = [], updates = {}, tagUpdates = {}, notes = [], tokenReports = [];
   const entry = (c, sha, reason, pr = null, tag = null) => ({
     branch: c.branch, deployBranch: c.deployBranch, label: c.label, appDir: c.appDir || '.', sha, watched: c.watched && !tag, pr, viewport, reason,
     tag, key: `${c.deployBranch}-${sha.slice(0, 7)}`,
@@ -127,6 +158,7 @@ export function plan({ event, branch = 'all', viewport = 'iphone-15-pro', target
       const last = state.branches?.[c.branch]?.sha, tip = tips[c.branch];
       if (!last || !tip || last === tip) continue;
       const m = detectMerge(repo, c.branch, last, tip, api);
+      tokenReports.push(tokenRangeReport(c.branch, last, tip, m.commits, m.pr));
       if (m.merge) { add(entry(c, tip, m.via, m.pr)); notes.push(`${c.branch}: ${m.via} -> QA ${tip.slice(0, 7)}`); }
       else { updates[c.branch] = { sha: tip, at: now, note: `advanced without QA: ${m.via}` }; notes.push(`${c.branch}: ${m.via}; state advanced`); }
     }
@@ -142,7 +174,7 @@ export function plan({ event, branch = 'all', viewport = 'iphone-15-pro', target
     }
     if (seeding && Object.keys(tagUpdates).length) notes.push(`tags: seeded ${Object.keys(tagUpdates).length} without QA`);
   }
-  return { runs, updates, tagUpdates, notes };
+  return { runs, updates, tagUpdates, notes, tokenReports };
 }
 
 /** Board history row (read by scripts/qa-history.mjs) from one QA leg's result.json. */
@@ -205,6 +237,21 @@ if (process.argv[1] === fileURLToPath(import.meta.url)) {
     out('tag_updates', JSON.stringify(p.tagUpdates));
     out('has_updates', String(Object.keys(p.updates).length + Object.keys(p.tagUpdates).length > 0));
     if (process.env.GITHUB_STEP_SUMMARY) appendFileSync(process.env.GITHUB_STEP_SUMMARY, `### QA card watcher\n\n${p.notes.map(n => `- ${n}`).join('\n') || '- nothing changed'}\n\nQA legs: ${p.runs.length}\n`);
+    const tokenMd = renderTokenReports(p.tokenReports);
+    if (tokenMd) {
+      console.log(tokenMd);
+      if (process.env.GITHUB_STEP_SUMMARY) appendFileSync(process.env.GITHUB_STEP_SUMMARY, `\n${tokenMd}`);
+      for (const r of p.tokenReports) {
+        if (r.nonConforming.length) console.log(`::warning title=Commit token format::${r.branch} ${r.range}: ${r.nonConforming.length} commit(s) without a <tokens>_ prefix: ${r.nonConforming.map(c => c.sha7).join(' ')}`);
+        if (r.tokens.missing) console.log(`::warning title=Token coverage::${r.branch} ${r.range}: ${coverageText(r.tokens)}`);
+        // Comment on the merged PR when one is known (non-conforming commits only; never blocks).
+        if (r.pr && r.nonConforming.length && process.env.GITHUB_ACTIONS) {
+          try {
+            execFileSync('gh', ['pr', 'comment', String(r.pr), '--repo', repo, '--body', renderTokenReports([r])], { stdio: ['ignore', 'inherit', 'inherit'] });
+          } catch (error) { console.log(`::warning::could not comment on PR #${r.pr}: ${error.message.split('\n')[0]}`); }
+        }
+      }
+    }
   } else if (cmd === 'record') {
     const s = record({ statePath, runs: JSON.parse(opt('runs', '[]')), updates: JSON.parse(opt('updates', '{}')), tagUpdates: JSON.parse(opt('tag-updates', '{}') || '{}'), resultsDir: opt('results'), runUrl: opt('run-url') });
     console.log(JSON.stringify(s, null, 2));

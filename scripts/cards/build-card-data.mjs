@@ -7,19 +7,21 @@
 //
 // Row fields (cached in state/cards-state.json under tags[<tag>], keyed by tag + commit + range start, so only new
 // or moved tags are recomputed): commit/tag, every legacy board stat at that commit (frozen results.json values for
-// a frozen app's own frozenRef, else the collector), tokens summed from [tokens-est:N] subjects (unknown and untagged
-// commits counted separately), commits, churn, days, and feature/ + hotfix/ merges in the range.
+// a frozen app's own frozenRef, else the collector), tokens from scripts/lib/commit-tokens.mjs (every supported
+// convention; merges excluded; commits without a number counted as missing), commits, churn, days, and feature/ +
+// hotfix/ merges in the range. A cached row whose tokenParser differs from TOKEN_PARSER_VERSION gets its token fields
+// recomputed from git once (cheap); its measured stats (SLOC, bundle, ...) are kept, never re-measured for that.
 // QA columns are joined at render time from qa/card-runs/<deployBranch>/<sha7>/report.json (never cached).
 import { existsSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
+import { parseCommitTokens, summarizeTokens, TOKEN_PARSER_VERSION } from '../lib/commit-tokens.mjs';
 
 export const MERGE_PREFIXES = ['feature', 'hotfix'];
 
-/** `[tokens-est:N]` -> N; `[tokens-est:unknown]` -> 'unknown'; no tag -> null. */
+/** Compat wrapper over parseCommitTokens: N; 'unknown' when declared unknown; null when no (valid) number. */
 export function parseTokens(subject) {
-  const m = String(subject).match(/\[tokens-est:(\d+|unknown)\]/i);
-  if (!m) return null;
-  return m[1].toLowerCase() === 'unknown' ? 'unknown' : Number(m[1]);
+  const p = parseCommitTokens(subject);
+  return p.unknown ? 'unknown' : p.tokens;
 }
 
 export function parseKind(subject) {
@@ -30,18 +32,15 @@ export function parseKind(subject) {
 /** Token and process summary over a list of commits (each counted once by sha). */
 export function summarizeRange(commits) {
   const unique = [...new Map(commits.map(c => [c.sha, c])).values()];
-  let sum = 0, tagged = 0, unknown = 0, untagged = 0;
   const kinds = {};
   for (const c of unique) {
-    const t = parseTokens(c.subject);
-    if (typeof t === 'number') { sum += t; tagged += 1; } else if (t === 'unknown') unknown += 1; else untagged += 1;
     const kind = parseKind(c.subject);
     if (kind) kinds[kind] = (kinds[kind] || 0) + 1;
   }
   const times = unique.map(c => Date.parse(c.authorDate)).filter(Number.isFinite).sort((a, b) => a - b);
   return {
     commits: unique.length,
-    tokens: { sum: tagged ? sum : null, tagged, unknown, untagged },
+    tokens: summarizeTokens(unique),
     kinds,
     first: times.length ? new Date(times[0]).toISOString() : null,
     last: times.length ? new Date(times.at(-1)).toISOString() : null,
@@ -90,12 +89,12 @@ export function countMerges(commits, tipSha, lookupPulls) {
   return result;
 }
 
-/** `git log` records for a range: sha, parents, authorDate, subject. */
+/** `git log` records for a range: sha, parents, authorDate, subject, body (for a `Tokens: N` trailer). */
 export function logRange(git, range) {
-  const out = git(['log', '--format=%H%x1f%P%x1f%aI%x1f%s%x1e', range]);
+  const out = git(['log', '--format=%H%x1f%P%x1f%aI%x1f%s%x1f%b%x1e', range]);
   return out.split('\x1e').map(s => s.trim()).filter(Boolean).map(rec => {
-    const [sha, parents, authorDate, subject] = rec.split('\x1f');
-    return { sha, parents: parents ? parents.split(' ') : [], authorDate, subject };
+    const [sha, parents, authorDate, subject, body = ''] = rec.split('\x1f');
+    return { sha, parents: parents ? parents.split(' ') : [], authorDate, subject, body: body.trim() };
   });
 }
 
@@ -168,6 +167,13 @@ export async function buildCardRows(app, { git, lookupPulls, measure, cache = {}
     let row;
     if (cached && cached.sha === t.sha && cached.from === from && cached.row?.metricsSource !== 'not computed') {
       row = cached.row;
+      if (cached.tokenParser !== TOKEN_PARSER_VERSION) {
+        // Parser changed: refresh only the token fields from git; measured stats stay as cached.
+        const before = row.tokens?.sum ?? null;
+        row = { ...row, tokens: summarizeTokens(logRange(git, range)) };
+        cache[t.tag] = { ...cached, tokenParser: TOKEN_PARSER_VERSION, tokensRecomputedAt: new Date().toISOString(), row };
+        log(`[cards] ${t.tag}: token fields recomputed (parser v${TOKEN_PARSER_VERSION}): ${before ?? 'N/A'} -> ${row.tokens.sum ?? 'N/A'}`);
+      }
     } else {
       log(`[cards] ${t.tag}: computing row for ${t.sha.slice(0, 7)} (range ${range.replace(/[0-9a-f]{40}/g, x => x.slice(0, 7))})`);
       const commits = logRange(git, range);
@@ -184,7 +190,7 @@ export async function buildCardRows(app, { git, lookupPulls, measure, cache = {}
         tokens: summary.tokens, kinds: summary.kinds,
         merges: { feature: merges.feature, hotfix: merges.hotfix, detail: merges.merges, lookups: merges.lookups, lookupErrors: merges.lookupErrors, prLookup: Boolean(lookupPulls) },
       };
-      if (row.metricsSource !== 'not computed') cache[t.tag] = { sha: t.sha, from, computedAt: new Date().toISOString(), row };
+      if (row.metricsSource !== 'not computed') cache[t.tag] = { sha: t.sha, from, computedAt: new Date().toISOString(), tokenParser: TOKEN_PARSER_VERSION, row };
     }
     rows.push({ ...row, qa: root ? readQa(root, app.deployBranch, t.sha) : null });
     prev = t;

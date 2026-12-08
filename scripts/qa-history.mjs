@@ -3,20 +3,22 @@
 import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { execFileSync } from 'node:child_process';
+import { summarizeTokens } from './lib/commit-tokens.mjs';
 
 const num = v => {
   const n = Number(String(v ?? '').replace(/,/g, ''));
   return Number.isFinite(n) && String(v ?? '').trim() !== '' ? n : null;
 };
 
-/** Sum of [tokens-est:N] in commit subjects of `range`. Null if git cannot answer. */
+/** Sum of token estimates (scripts/lib/commit-tokens.mjs) over `range`; 0 when none carry one. Null if git cannot answer. */
 export function sumTokens(worktreePath, range) {
   try {
-    const out = execFileSync('git', ['log', '--format=%s', range], { cwd: worktreePath, encoding: 'utf8' });
-    return out.split('\n').reduce((sum, line) => {
-      const m = line.match(/\[tokens-est:(\d+)\]/);
-      return m ? sum + Number(m[1]) : sum;
-    }, 0);
+    const out = execFileSync('git', ['log', '--format=%H%x1f%P%x1f%s%x1e', range], { cwd: worktreePath, encoding: 'utf8' });
+    const commits = out.split('\x1e').map(r => r.trim()).filter(Boolean).map(r => {
+      const [sha, parents, subject] = r.split('\x1f');
+      return { sha, parents: parents ? parents.split(' ') : [], subject };
+    });
+    return summarizeTokens(commits).sum ?? 0;
   } catch {
     return null;
   }

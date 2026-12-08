@@ -35,6 +35,9 @@ jobs:
   plan:
     runs-on: ubuntu-latest
     timeout-minutes: 5
+    permissions:
+      contents: read
+      pull-requests: write   # token-format report comment on a newly merged PR (scripts/qa/card-branches.mjs)
     outputs:
       matrix: ${{ steps.plan.outputs.matrix }}
       runs: ${{ steps.plan.outputs.runs }}
@@ -191,7 +194,7 @@ jobs:
           git config user.email "github-actions[bot]@users.noreply.github.com"
           git add qa/card-qa-state.json qa/card-runs
           if git diff --cached --quiet; then echo "nothing to record"; exit 0; fi
-          git commit -q -m "[tokens-est:0] [kind:qa] record card QA state (run ${{ github.run_id }}) [skip ci]"
+          git commit -q -m "0_record_card_qa_state_run_${{ github.run_id }} [kind:qa] [skip ci]"
           for i in 1 2 3 4; do
             git push origin HEAD:main && exit 0
             sleep $((i * 5)); git pull --rebase -q origin main

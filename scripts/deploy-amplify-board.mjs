@@ -1,10 +1,12 @@
 #!/usr/bin/env node
-import { existsSync, mkdirSync, rmSync, writeFileSync, readFileSync, cpSync } from 'node:fs';
+import { existsSync, mkdirSync, rmSync, writeFileSync, readFileSync, cpSync, appendFileSync } from 'node:fs';
 import { dirname, join, resolve } from 'node:path';
 import { spawnSync } from 'node:child_process';
 import { collectMetrics, createNullMetrics } from './collect-metrics.mjs';
 import { renderBoard, renderProcessStats, esc, STATS } from './cards/render-cards.mjs';
 import { buildCardRows } from './cards/build-card-data.mjs';
+import { summarizeTokens, TOKEN_PARSER_VERSION } from './lib/commit-tokens.mjs';
+import { formatCoverage } from './cards/check-token-coverage.mjs';
 import { readState, writeState, decideCard } from './cards/card-state.mjs';
 
 import { loadApps, loadSite } from './lib/app-config.mjs';
@@ -98,25 +100,27 @@ export function listCardTargets() {
 }
 
 /**
- * Process stats from git for base..sourceRef: commit count, the sum of [tokens-est:N] tags
- * (author estimates), [kind:x] counts and first/last commit times. Null if git cannot answer.
+ * Process stats from git for base..sourceRef: commit count, token estimates summed by scripts/lib/commit-tokens.mjs
+ * (every supported convention; author estimates), [kind:x] counts and first/last commit times. Null if git cannot answer.
+ * Lines are `time|subject` from `git log --no-merges`.
  */
 export function parseProcessLog(lines) {
-  const commits = lines.filter(Boolean).map(line => {
+  const commits = lines.filter(Boolean).map((line, i) => {
     const [time, ...rest] = line.split('|');
     const subject = rest.join('|');
-    const tokens = subject.match(/\[tokens-est:(\d+)\]/);
     const kind = subject.match(/\[kind:([\w-]+)\]/) || subject.match(/^[AVS]: (\w+):/);
-    return { time, tokens: tokens ? Number(tokens[1]) : null, kind: kind ? kind[1] : null };
+    return { sha: `line${i}`, time, subject, parents: ['p'], kind: kind ? kind[1] : null };
   });
-  const tagged = commits.filter(c => c.tokens !== null);
+  const t = summarizeTokens(commits);
   const kinds = {};
   for (const c of commits) if (c.kind) kinds[c.kind] = (kinds[c.kind] || 0) + 1;
   const times = commits.map(c => Date.parse(c.time)).filter(Number.isFinite).sort((a, b) => a - b);
   return {
     commits: commits.length,
-    taggedCommits: tagged.length,
-    tokensEst: tagged.length ? tagged.reduce((sum, c) => sum + c.tokens, 0) : null,
+    taggedCommits: t.counted,
+    missingTokens: t.missing,
+    tokenSources: t.sources,
+    tokensEst: t.sum,
     kinds,
     first: times.length ? new Date(times[0]).toISOString() : null,
     last: times.length ? new Date(times[times.length - 1]).toISOString() : null,
@@ -580,7 +584,7 @@ async function main() {
     if (decision === 'rebuild' && skipBuild) { decision = 'rebuild-skipped'; reason += ' (--skip-build)'; }
     console.log(`[cards] ${branch.label}: ${decision} — ${reason}`);
 
-    const cachedProcess = recorded?.processTip === tip ? recorded.process : undefined;
+    const cachedProcess = recorded?.processTip === tip && recorded?.tokenParser === TOKEN_PARSER_VERSION ? recorded.process : undefined;
     const process = cachedProcess !== undefined ? cachedProcess : collectProcessStats(branch);
     let deployedSha = recorded?.deployedSha || null;
     let deployedAt = recorded?.deployedAt || null;
@@ -597,7 +601,7 @@ async function main() {
       deployedSha = tip; deployedAt = recorded?.deployedAt || null;
     }
     state.apps[branch.branch] = {
-      tip, processTip: tip, process, deployedSha, deployedAt, decision, reason, checkedAt: now,
+      tip, processTip: tip, tokenParser: TOKEN_PARSER_VERSION, process, deployedSha, deployedAt, decision, reason, checkedAt: now,
     };
     cards.push({ ...branch, commit: tip.slice(0, 12), url: branch.deployable ? cardUrl(branch) : null, process });
   }
@@ -609,6 +613,12 @@ async function main() {
     });
     console.log(`[cards] ${card.label}: ${card.rows.length} tag row(s): ${card.rows.map(r => `${r.sha7} ${r.name}`).join(', ') || 'none'}`);
   }
+
+  // Token coverage: a visible warning (never a failure) for every row whose commits lack a token record.
+  const coverage = formatCoverage(cards.map(card => ({ label: card.label, branch: card.branch, rows: card.rows })));
+  console.log(`\n${coverage.text}`);
+  for (const w of coverage.warnings) console.warn(`::warning title=Token coverage::${w}`);
+  if (process.env.GITHUB_STEP_SUMMARY) appendFileSync(process.env.GITHUB_STEP_SUMMARY, `${coverage.markdown}\n`);
 
   if (captureScreenshots && rebuilt.length) {
     // Only cards whose site was just rebuilt get fresh phone/desktop captures (committed with the state).

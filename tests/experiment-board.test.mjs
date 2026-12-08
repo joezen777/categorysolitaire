@@ -18,7 +18,7 @@ const tagRow = (experimentOverrides = {}) => {
   const f = frozenMetrics({ metrics: createNullMetrics(), ...experimentOverrides });
   return { tag: 'claude.cli.opus-5-5.spec/first', name: 'first', sha: 'abcdef0123', sha7: 'abcdef0', date: '2026-10-14T09:00:00Z',
     metrics: f.metrics, marked: f.marked, naReasons: f.naReasons, metricsSource: f.source, commits: 2, churn: 10, days: 0.1,
-    tokens: { sum: 100, tagged: 2, unknown: 0, untagged: 0 }, kinds: {}, merges: { feature: 0, hotfix: 0, prLookup: false }, qa: null };
+    tokens: { sum: 100, counted: 2, missing: 0, unknown: 0, merges: 0, taskCommits: 2, sources: { 'tokens-est': 2 }, lowerBound: false, missingShas: [], warnings: [] }, kinds: {}, merges: { feature: 0, hotfix: 0, prLookup: false }, qa: null };
 };
 describe('experiment cards', () => {
   it('shows model, method, provenance and unavailable measures honestly', () => {
@@ -71,10 +71,11 @@ describe('frozen cards and process stats', () => {
       '2026-12-04T21:36:45Z|[tokens-est:20000] [kind:docs] review',
       '',
     ]);
-    expect(stats).toMatchObject({ commits: 3, taggedCommits: 2, tokensEst: 32000, kinds: { docs: 2, feat: 1 } });
+    expect(stats).toMatchObject({ commits: 3, taggedCommits: 2, missingTokens: 1, tokensEst: 32000, kinds: { docs: 2, feat: 1 } });
     expect(renderProcessStats({ ...stats, base: 'abc1234', baseTime: '2026-12-04T21:00:00Z' }))
-      .toContain('Tokens (commit tags, author estimates): 32,000 over 2/3 commits');
+      .toContain('Tokens (commit tags, author estimates): 32,000 over 2/3 commits (lower bound)');
+    expect(parseProcessLog(['2026-06-16T08:10:46Z|86595_gemini_3_5_flash', '2026-06-16T08:00:00Z|61520_gemini_3_5_flash'])).toMatchObject({ tokensEst: 148115, taggedCommits: 2 });
     expect(renderProcessStats({ ...parseProcessLog(['2026-06-16T08:10:46Z|first draft']), base: 'd6a0d1e', baseTime: '2026-06-16T04:04:28Z' }, true))
-      .toContain('commits predate the [tokens-est:N] convention');
+      .toContain('commits predate the token conventions');
   });
 });
