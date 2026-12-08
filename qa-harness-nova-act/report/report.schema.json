@@ -1,0 +1,67 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Nova Act QA report (report.json), format_version 1",
+  "type": "object",
+  "required": ["runner", "harness", "slug", "target_url", "outcome", "outcome_reason", "started_at", "ended_at",
+               "duration_s", "device", "nova_act", "budget", "app_commit", "acts", "acts_executed", "steps_executed",
+               "agent_seconds", "estimated_cost_usd", "final_score", "findings", "runtime_errors", "files", "notes"],
+  "properties": {
+    "runner": {"type": "string", "description": "runner path + version, e.g. scripts/nova-qa/run.py 1.1.0"},
+    "harness": {
+      "type": "object",
+      "required": ["variant", "format_version", "harness_version", "commit", "path"],
+      "properties": {
+        "variant": {"const": "nova-act"},
+        "format_version": {"type": "integer"},
+        "harness_version": {"type": "string"},
+        "commit": {"type": ["string", "null"], "description": "categorysolitaire commit the harness was read from; compare runs only at equal commits or equal harness_version"},
+        "path": {"type": "string"}
+      }
+    },
+    "slug": {"type": "string"},
+    "target_url": {"type": "string"},
+    "outcome": {"enum": ["WIN", "INCOMPLETE", "BLOCKED", "BUILD_FAILED", "SMOKE_OK", "SMOKE_FAIL", null]},
+    "outcome_reason": {"type": "string"},
+    "started_at": {"type": "string", "format": "date-time"},
+    "ended_at": {"type": ["string", "null"], "format": "date-time"},
+    "duration_s": {"type": "number"},
+    "device": {"type": "object", "required": ["name", "width", "height", "scale", "user_agent", "emulation"]},
+    "nova_act": {
+      "type": "object",
+      "required": ["region", "workflow_definition", "model_id", "workflow_run_id", "session_id", "sdk_version"]
+    },
+    "budget": {"type": "object", "required": ["max_acts", "steps_per_act", "timeout_s"]},
+    "app_commit": {"type": "string"},
+    "acts": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["n", "kind", "status", "steps", "seconds", "act_id", "result", "screenshot"],
+        "properties": {
+          "kind": {"enum": ["smoke", "orient", "move"]},
+          "status": {"type": "string", "description": "SUCCEEDED or the SDK error class name"},
+          "result": {"description": "the act's reply, shaped by schemas/<kind>.schema.json"},
+          "dom_score": {"type": ["integer", "null"]},
+          "dom_labels": {"type": "array", "items": {"type": "string"}}
+        }
+      }
+    },
+    "acts_executed": {"type": "integer"},
+    "steps_executed": {"type": "integer"},
+    "agent_seconds": {"type": "number"},
+    "estimated_cost_usd": {"type": "number"},
+    "final_score": {"type": ["integer", "null"]},
+    "findings": {
+      "type": "object",
+      "required": ["confirmed", "suspected"],
+      "description": "confirmed = DOM/console evidence only; suspected = the agent's anomaly notes, each citing an act and screenshot",
+      "properties": {
+        "confirmed": {"type": "array", "items": {"type": "object", "required": ["finding", "evidence"]}},
+        "suspected": {"type": "array", "items": {"type": "object", "required": ["finding", "evidence"]}}
+      }
+    },
+    "runtime_errors": {"type": "array", "items": {"type": "string"}},
+    "files": {"type": "object"},
+    "notes": {"type": "array", "items": {"type": "string"}}
+  }
+}

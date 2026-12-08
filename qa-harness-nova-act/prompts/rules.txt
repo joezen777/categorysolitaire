@@ -1,0 +1,13 @@
+You are QA-testing the Category Solitaire web game on a phone-sized screen.
+Rules: the score is at the top left.
+The top row has the face-down SOURCE deck (tap it to deal one card onto the face-up DRAFT pile; when the source is
+empty, tap the empty source slot to recycle the draft pile) and the draft pile (its top card can be played).
+Below are five FOUNDATION slots: an empty slot accepts only a category TITLE card; an ITEM card may go onto a slot only
+if that slot already holds its category's title card (a counter shows the category and x/y collected).
+Below is the TABLEAU of five columns; only face-up cards move.
+An item card may go onto a face-up item card of the same category or into an empty column; a title card may go onto an
+item card of its own category, into an empty column, or into an empty foundation slot.
+A correctly stacked same-category sequence moves together.
+Move cards by tapping a card and then tapping the destination (tap-to-move).
+A completed category glitters, disappears and adds 100 points.
+When every card is cleared a 'Game Over - You Win!' modal appears.

@@ -1,0 +1,45 @@
+{
+  "variant": "nova-act",
+  "format_version": 1,
+  "harness_version": "1.0.0",
+  "game": "Category Solitaire",
+  "description": "What the Amazon Nova Act QA player is told and how its report is shaped. The runner (kirazygamecreator scripts/nova-qa/run.py) owns the AWS account, the browser and the in-process host; everything about the game lives here.",
+  "device": {
+    "name": "iPhone 15 Pro",
+    "width": 393,
+    "height": 852,
+    "scale": 3,
+    "mobile": true,
+    "touch": true,
+    "max_touch_points": 5,
+    "user_agent": "Mozilla/5.0 (iPhone; CPU iPhone OS 17_5 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/17.5 Mobile/15E148 Safari/604.1"
+  },
+  "budgets": {
+    "max_acts": 25,
+    "steps_per_act": 15,
+    "orient_steps": 4,
+    "timeout_s": 900,
+    "act_timeout_s": 300,
+    "stop_after_failed_acts": 3
+  },
+  "prompts": {
+    "rules": "prompts/rules.txt",
+    "orient": "prompts/orient.txt",
+    "move": "prompts/move.txt"
+  },
+  "schemas": {
+    "orient": "schemas/orient.schema.json",
+    "move": "schemas/move.schema.json"
+  },
+  "evidence": {
+    "win_text_regex": "you win",
+    "score_regex": "score\\D{0,12}(\\d+)",
+    "category_points": 100,
+    "recent_moves": 3,
+    "dom_labels_max": 40
+  },
+  "report": {
+    "schema": "report/report.schema.json",
+    "metrics_columns": ["date", "slug", "target", "outcome", "findings", "player", "notes"]
+  }
+}

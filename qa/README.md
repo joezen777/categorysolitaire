@@ -2,6 +2,8 @@
 
 Implemented exploratory harness. Accepts any HTTP(S) game URL without importing its code or reading hidden game state. The existing `qa:agent` remains a separate exploratory learning agent. This evaluator does not learn between runs.
 
+This is the **Playwright variant** of the QA harness. A separate **Nova Act variant** (an Amazon Nova Act browser agent, run from the Kiro Crew instance) keeps its rules, prompts and report format in [`qa-harness-nova-act/`](../qa-harness-nova-act/README.md). Never compare results across the two variants as equivalent.
+
 ## Install and run
 
 ```sh
