@@ -1,0 +1,35 @@
+{
+  "variant": "agentcore-browser",
+  "format_version": 1,
+  "harness_version": "1.0.0",
+  "game": "Category Solitaire",
+  "description": "Playwright evaluator loop (scripts/qa-evaluate.mjs + scripts/qa/oracle.mjs) with the browser in Amazon Bedrock AgentCore Browser and the board read by a Bedrock vision model. The runner (kirazygamecreator scripts/agentcore-qa/) hosts it in AgentCore Runtime; everything about the game lives here and in scripts/qa/.",
+  "observer": {
+    "provider": "bedrock",
+    "model_id": "qwen.qwen3-vl-235b-a22b",
+    "prompt": "prompts/observer.txt",
+    "max_tokens": 4500,
+    "temperature": 0,
+    "inference_ms": 120000,
+    "json_retries": 1
+  },
+  "browser": {
+    "backend": "agentcore",
+    "browser_id": "aws.browser.v1",
+    "region": "us-east-1"
+  },
+  "defaults": {
+    "games": 1,
+    "device": "iphone-15-pro",
+    "input": "tap",
+    "max_steps": 300,
+    "max_seconds": 1500,
+    "settle_ms": 600
+  },
+  "runtime_dependencies": {
+    "node": {
+      "@aws-sdk/client-bedrock-runtime": "3.1186.0"
+    },
+    "python": "qa/requirements-agentcore.txt"
+  }
+}

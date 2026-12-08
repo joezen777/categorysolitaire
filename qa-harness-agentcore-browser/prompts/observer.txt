@@ -1,0 +1,12 @@
+Describe only the visible Category Solitaire board in this screenshot. Return JSON only. Never infer hidden cards.
+Known deck: {{deck}}.
+Schema: {boardVisible:boolean,winClaim:boolean,score:number|null,stock:{point:[x,y],empty:boolean|null,count:number|null},waste:{top:card|null,empty:boolean|null},columns:[five {point:[x,y],empty:boolean|null,hidden:number|null,cards:[card in top-to-bottom order]}],foundations:[five {point:[x,y],empty:boolean|null,category:string|null,count:number|null,total:number|null,top:card|null}],controls:[{name: start|restart|menu|quit|sound|play-again,point:[x,y]}],warnings:[]}.
+card={label:exact known item or category name,point:[x,y] in its exposed clickable area,confidence:0..1}.
+Return point coordinates normalized to 0..1000 in BOTH axes (x=1000 is the right edge, y=1000 is the bottom edge),
+irrespective of image resolution. The image is {{width}}x{{height}} pixels.
+The upper pair is stock/waste; the five slots immediately below it are foundations; the five lower stacks are tableau
+columns. Empty dashed placeholders with words such as Empty, Title, Foundation or Draft contain NO card: top=null or
+cards=[], empty=true. Recycle or a recycle icon in the stock slot means stock empty=true; it is a control, never a card.
+Never put placeholder/control text into card labels. Category captions on item cards are not separate cards.
+Count foundation deposited ITEMS only. Unknown values must be null.
+winClaim true only for explicit visible victory message; empty board or high score alone is insufficient.
