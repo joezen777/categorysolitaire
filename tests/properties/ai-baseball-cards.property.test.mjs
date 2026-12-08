@@ -12,7 +12,8 @@ import { join } from 'node:path';
 import { tmpdir } from 'node:os';
 import { execSync } from 'node:child_process';
 import { collectMetrics, createNullMetrics } from '../../scripts/collect-metrics.mjs';
-import { renderDashboard, STAT_GROUPS, BRANCH_CONFIG, formatMetric } from '../../scripts/deploy-amplify-board.mjs';
+import { renderDashboard, STATS } from '../../scripts/deploy-amplify-board.mjs';
+import { COLUMNS } from '../../scripts/cards/render-cards.mjs';
 
 // Track temp dirs for cleanup
 const tempDirs = [];
@@ -159,6 +160,14 @@ const arbDeployedBranch = fc.record({
   commit: fc.string({ minLength: 8, maxLength: 12 }),
   message: fc.string({ minLength: 1, maxLength: 50 }),
   metrics: arbMetricsResult,
+  rows: fc.array(fc.record({
+    sha7: fc.stringMatching(/^[0-9a-f]{7}$/), name: fc.constantFrom('first', 'v2', 'v3'),
+    metrics: arbMetricsResult, commits: fc.integer({ min: 1, max: 99 }), churn: fc.integer({ min: 0, max: 9999 }),
+    days: fc.oneof(fc.constant(null), fc.double({ min: 0, max: 30, noNaN: true })),
+    tokens: fc.record({ sum: fc.oneof(fc.constant(null), fc.integer({ min: 0, max: 500000 })), tagged: fc.nat(9), unknown: fc.nat(3), untagged: fc.nat(3) }),
+    merges: fc.record({ feature: fc.nat(5), hotfix: fc.nat(5), prLookup: fc.boolean(), lookupErrors: fc.constant(0) }),
+    qa: fc.oneof(fc.constant(null), fc.record({ outcome: fc.constantFrom('INCOMPLETE', 'VALID_OBSERVED_WIN', 'BUILD_FAILED'), actions: fc.nat(500), seconds: fc.nat(600), findings: fc.nat(9), pageErrors: fc.nat(3), win: fc.boolean() })),
+  }), { maxLength: 3 }),
 });
 
 const arbDeployedBranches = fc.array(arbDeployedBranch, { minLength: 1, maxLength: 4 });
@@ -374,183 +383,63 @@ describe('Property 4: Deploy script error fallback produces all-null metrics', (
 });
 
 // =========================================================================
-// Property 5: Card structure completeness
-// Validates: Requirements 3.1, 3.2, 3.3
+// Properties 5-9 (trading-card redesign): every card has a front and a back; the back table has every column;
+// null stats render as a dash with a reason; no literal "null"/"undefined"; flip controls per card.
 // =========================================================================
 describe('Property 5: Card structure completeness', () => {
-  it('rendered HTML contains SVG logo, LLM name, paradigm, IDE label, bordered card with pastel bg and pixel font', () => {
-    fc.assert(
-      fc.property(arbDeployedBranches, (branches) => {
-        const html = renderDashboard(mockApp, branches);
-
-        for (const branch of branches) {
-          const config = BRANCH_CONFIG[branch.deployBranch];
-          if (!config) continue;
-          if (!html.includes('<svg')) throw new Error('No inline SVG found');
-          if (!html.includes('width:25%')) throw new Error('Logo container missing 25% width');
-          if (!html.includes(config.llm)) throw new Error(`LLM name "${config.llm}" not found`);
-          if (!html.includes(config.paradigm)) throw new Error(`Paradigm "${config.paradigm}" not found`);
-          if (!html.includes(config.ide)) throw new Error(`IDE label "${config.ide}" not found`);
-        }
-
-        if (!html.includes('card-slide')) throw new Error('No card-slide class');
-        if (!html.includes('baseball-card')) throw new Error('No baseball-card class');
-        if (!html.includes('open-app-button')) throw new Error('No standalone open-app-button class');
-        if (!html.includes('color:var(--header-text)')) throw new Error('Open App button should use readable text color');
-        if (html.includes('color:var(--header-bg);')) throw new Error('Open App button text matches its background');
-        if (html.includes('padding:6px 8px 0')) throw new Error('Open App button has clipped bottom padding');
-        if (html.includes('card-footer')) throw new Error('Deprecated card-footer block found');
-        if (!html.includes("board.querySelectorAll('.card-slide')")) {
-          throw new Error('Carousel selector does not use card-slide');
-        }
-        if (html.includes("board.querySelectorAll('.baseball-card')")) {
-          throw new Error('Carousel selector still uses baseball-card');
-        }
-        if (!html.includes('border:3px solid')) throw new Error('No bordered card style');
-        if (!html.includes('min-height:0')) throw new Error('Card should shrink/grow to full content height');
-        if (!html.includes('overflow:visible')) throw new Error('Card bottom must not clip vertical content');
-        if (!html.includes('--card-bg-')) throw new Error('No pastel background CSS vars');
-        if (!html.includes('--pixel-font')) throw new Error('No pixel font CSS var');
-        if (!html.includes('"Courier New"')) throw new Error('No pixel-style font-family');
-      }),
-      { numRuns: 100 }
-    );
+  it('every card has a themed front with the screenshot slot and a back with the record table', () => {
+    fc.assert(fc.property(arbDeployedBranches, (branches) => {
+      const html = renderDashboard(mockApp, branches);
+      if ((html.match(/class="face front"/g) || []).length !== branches.length) throw new Error('front count');
+      if ((html.match(/class="face back"/g) || []).length !== branches.length) throw new Error('back count');
+      if ((html.match(/<table class="record wide">/g) || []).length !== branches.length) throw new Error('table count');
+      if (!html.includes('aspect-ratio:5/7')) throw new Error('not 5:7');
+      if (!html.includes('--p:#')) throw new Error('no theme vars');
+    }), { numRuns: 100 });
   });
 });
 
-// =========================================================================
-// Property 6: Stat group rendering with abbreviations
-// Validates: Requirements 3.9, 4.1
-// =========================================================================
-describe('Property 6: Stat group rendering with abbreviations', () => {
-  it('contains exactly 6 stat group headings and their abbreviated labels', () => {
-    fc.assert(
-      fc.property(arbDeployedBranches, (branches) => {
-        const html = renderDashboard(mockApp, branches);
-        const groupNames = Object.keys(STAT_GROUPS);
-
-        if (groupNames.length !== 6) throw new Error(`Expected 6 stat groups, got ${groupNames.length}`);
-
-        for (const groupName of groupNames) {
-          if (!html.includes(groupName)) throw new Error(`Heading "${groupName}" not found`);
-          for (const stat of STAT_GROUPS[groupName]) {
-            if (!html.includes(stat.abbr)) throw new Error(`Abbr "${stat.abbr}" not found`);
-          }
-        }
-      }),
-      { numRuns: 100 }
-    );
+describe('Property 6: Every stat column is present', () => {
+  it('the back header carries all legacy stats plus tokens, merges and QA columns', () => {
+    fc.assert(fc.property(arbDeployedBranches, (branches) => {
+      const html = renderDashboard(mockApp, branches);
+      for (const [abbr] of COLUMNS) if (!html.includes(`>${abbr}<`)) throw new Error(`column ${abbr}`);
+      if (STATS.length !== 14) throw new Error('legacy stats changed');
+    }), { numRuns: 100 });
   });
 });
 
-// =========================================================================
-// Property 7: Null metric placeholder rendering
-// Validates: Requirements 3.10
-// =========================================================================
 describe('Property 7: Null metric placeholder rendering', () => {
-  it('null metrics render as dash, never literal "null" or empty', () => {
-    const arbNullMetrics = fc.record({
-      sloc: fc.constant(null), fileCount: fc.constant(null), avgFileSize: fc.constant(null),
-      bundleSize: fc.constant(null), maintainability: fc.constant(null), maxComplexity: fc.constant(null),
-      duplication: fc.constant(null), securityIssues: fc.constant(null), tsErrors: fc.constant(null),
-      unusedExports: fc.constant(null), commits: fc.constant(null), churn: fc.constant(null),
-      coverage: fc.constant(null), lighthouseA11y: fc.constant(null), depCount: fc.constant(null),
-      bundleWeight: fc.constant(null),
-    });
-
-    fc.assert(
-      fc.property(
-        fc.array(fc.record({
-          deployBranch: fc.constantFrom(...branchKeys),
-          label: fc.constant('Test'), sourceRef: fc.constant('origin/test'),
-          url: fc.constant('https://test.amplifyapp.com/'),
-          commit: fc.constant('abc123'), message: fc.constant('test'),
-          metrics: arbNullMetrics,
-        }), { minLength: 1, maxLength: 4 }),
-        (branches) => {
-          const html = renderDashboard(mockApp, branches);
-          const statValuePattern = /<span class="stat-value">([^<]*)<\/span>/g;
-          let match;
-          while ((match = statValuePattern.exec(html)) !== null) {
-            if (match[1] === 'null') throw new Error('Literal "null" displayed');
-            if (match[1] === '') throw new Error('Empty string displayed');
-          }
-          if (!html.includes('\u2014')) throw new Error('Dash placeholder not found');
-        }
-      ),
-      { numRuns: 100 }
-    );
+  it('null metrics render as a dash with an N/A reason, never literal "null"/"undefined"', () => {
+    fc.assert(fc.property(arbDeployedBranches, (branches) => {
+      const html = renderDashboard(mockApp, branches);
+      if (/>(null|undefined|NaN)</.test(html)) throw new Error('literal null shown');
+      const nullRows = branches.some(b => b.rows.some(r => Object.values(r.metrics).some(v => v === null)));
+      if (nullRows && !html.includes('title="N/A:')) throw new Error('N/A reason missing');
+    }), { numRuns: 100 });
   });
 });
 
-// =========================================================================
-// Property 8: ARIA tooltip accessibility
-// Validates: Requirements 4.6
-// =========================================================================
-describe('Property 8: ARIA tooltip accessibility', () => {
-  it('each metric label has aria-describedby referencing a tooltip with role="tooltip"', () => {
-    fc.assert(
-      fc.property(arbDeployedBranches, (branches) => {
-        const html = renderDashboard(mockApp, branches);
-
-        const labelPattern = /aria-describedby="([^"]+)"/g;
-        let match;
-        const tipIds = [];
-        while ((match = labelPattern.exec(html)) !== null) {
-          tipIds.push(match[1]);
-        }
-        if (tipIds.length === 0) throw new Error('No aria-describedby found');
-
-        for (const tipId of tipIds) {
-          if (!html.includes(`id="${tipId}" role="tooltip"`)) {
-            throw new Error(`Tooltip with id="${tipId}" and role="tooltip" not found`);
-          }
-          const idx = html.indexOf(`id="${tipId}"`);
-          const end = html.indexOf('</div>', idx);
-          const content = html.substring(idx, end);
-          if (!content.includes('<strong>')) throw new Error(`Tooltip "${tipId}" missing <strong>`);
-          if (!content.includes('<span>')) throw new Error(`Tooltip "${tipId}" missing <span>`);
-        }
-      }),
-      { numRuns: 100 }
-    );
+describe('Property 8: Rows follow the tags', () => {
+  it('renders exactly one row per tag (plus a totals row when there are several), or the empty row', () => {
+    fc.assert(fc.property(arbDeployedBranch, (branch) => {
+      const html = renderDashboard(mockApp, [branch]);
+      const wide = html.slice(html.indexOf('<table class="record wide">'), html.indexOf('</table>', html.indexOf('<table class="record wide">')));
+      const rows = (wide.match(/<th scope="row" class="hash">/g) || []).length;
+      if (rows !== branch.rows.length) throw new Error(`rows ${rows} != ${branch.rows.length}`);
+      if (!branch.rows.length && !wide.includes('No tagged versions yet')) throw new Error('empty row missing');
+      if ((branch.rows.length > 1) !== wide.includes('TAG TOTALS')) throw new Error('totals rule');
+    }), { numRuns: 100 });
   });
 });
 
-// =========================================================================
-// Property 9: Carousel indicator count matches card count
-// Validates: Requirements 5.3
-// =========================================================================
-describe('Property 9: Carousel indicator count matches card count', () => {
-  it('for N > 1 cards, renders exactly N dot indicators', () => {
-    fc.assert(
-      fc.property(
-        fc.array(arbDeployedBranch, { minLength: 2, maxLength: 4 }),
-        (branches) => {
-          const html = renderDashboard(mockApp, branches);
-          const dotMatches = html.match(/class="dot/g);
-          const dotCount = dotMatches ? dotMatches.length : 0;
-          if (dotCount !== branches.length) {
-            throw new Error(`Expected ${branches.length} dots, got ${dotCount}`);
-          }
-        }
-      ),
-      { numRuns: 100 }
-    );
-  });
-
-  it('for a single card, no dot indicators are rendered', () => {
-    fc.assert(
-      fc.property(
-        fc.array(arbDeployedBranch, { minLength: 1, maxLength: 1 }),
-        (branches) => {
-          const html = renderDashboard(mockApp, branches);
-          const dotMatches = html.match(/class="dot/g);
-          if (dotMatches && dotMatches.length > 0) throw new Error('Dots rendered for single card');
-        }
-      ),
-      { numRuns: 50 }
-    );
+describe('Property 9: Flip controls', () => {
+  it('each card has a keyboard-reachable flip button on both faces and the board has one global toggle', () => {
+    fc.assert(fc.property(arbDeployedBranches, (branches) => {
+      const html = renderDashboard(mockApp, branches);
+      if ((html.match(/<button type="button" class="flip"/g) || []).length !== 2 * branches.length) throw new Error('flip buttons');
+      if ((html.match(/class="flip-all"/g) || []).length !== 1) throw new Error('global toggle');
+    }), { numRuns: 50 });
   });
 });
 

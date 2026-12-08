@@ -84,19 +84,26 @@ Runs this QA player (always the copy on `main`) against a card's production buil
   watched branch whose tip moved since `qa/card-qa-state.json`, looks for a first-parent merge commit or a
   squash/rebase PR merge (GitHub `commits/{sha}/pulls`, base = that branch). Found: QA the tip and comment on the PR.
   Plain commits: state advances, no QA. A branch with no state yet is seeded to its tip without QA.
-- `workflow_dispatch` (`branch` = card branch or `all`, `viewport` = `iphone-15-pro` | `desktop-1440`):
-  `gh workflow run qa-card-branches.yml -f branch=claude.vibe`.
+- `schedule` also lists tags with one `git ls-remote --tags`: a new or moved `<app-branch>/<name>` tag (any card,
+  frozen ones included) gets a QA leg at the tagged commit, so its card-back row gets QA columns. Tags whose commit
+  already has a report in `qa/card-runs` are only recorded. The first sight of tags (no `tags` in the state) seeds
+  them without QA.
+- `workflow_dispatch` (`branch` = card branch or `all`, `target` = `tips` (default) | `tags`, `viewport` =
+  `iphone-15-pro` | `desktop-1440`): `gh workflow run qa-card-branches.yml -f branch=claude.vibe`, or
+  `-f branch=all -f target=tags` to QA every tag that has no report yet (never re-runs a reported commit).
 
-**Cards** (`node scripts/qa/card-branches.mjs list`, mirrors `config.branches` in `scripts/deploy-amplify-board.mjs`):
+**Cards** (`node scripts/qa/card-branches.mjs list`, read from `config/app-branches.json`; add an app there, see the
+top-level README "Adding an app branch"):
 
 | Card branch | deployBranch | Commit tested | App dir | Trigger |
 |---|---|---|---|---|
-| claude.vibe, codex.vibe, cerebras.vibe, develop.kiro.vibe, gemini.antigravity.vibe | dots -> dashes (`gemini.antigravity.vibe` -> `gemini-vibe`) | branch tip | root | schedule + manual |
-| claude.cli.{opus,sonnet}-5-5.{vibe,spec,steering} (6) | dots -> dashes | `resultSha` in experiments/claude-cli-20261014/results.json | root | manual only |
-| kirocrew.auto.spec | kirocrew-auto-spec | `resultSha` in experiments/kirocrew-auto-spec/results.json | `app/` | manual only |
+| claude.vibe, codex.vibe, cerebras.vibe, develop.kiro.vibe, gemini.antigravity.vibe | `deployBranch` in config | branch tip (`watchQa`) | `appDir` | schedule + manual |
+| claude.cli.{opus,sonnet}-5-5.{vibe,spec,steering} (6) | `deployBranch` in config | `frozenRef` (= results.json `resultSha`) | `appDir` | manual only |
+| kirocrew.auto.spec | kirocrew-auto-spec | `frozenRef` | `app` | manual only |
+| every `<app-branch>/<name>` tag | as its app | tagged commit | `appDir` | schedule (new tags) + manual `target=tags` |
 
-The app dir is detected: the root if its package.json has a `build` script, else `app/`
-(`scripts/qa/card-build.mjs`; retries like the board deploy: install + build, `npm install` + build, `vite build`).
+`scripts/qa/card-build.mjs <checkout> <appDir>` builds in the configured app dir (retries like the board deploy:
+install + build, `npm install` + build, `vite build`).
 
 **Each leg** runs `qa-evaluate.mjs --observer dom --device iphone-15-pro --games 1 --max-steps 500 --max-seconds 600`.
 `--device iphone-15-pro` = Chromium emulation, CSS viewport 393x852, deviceScaleFactor 3, isMobile + hasTouch,
@@ -106,4 +113,5 @@ iOS 17 Safari user agent, tap input (`--input drag` to change). Without `--devic
 SHAs, viewport); artifact `qa-report-<deployBranch>` (index.html, report.json/csv, trace, observations; PNGs pruned to
 opening/final, every 25th step and the last 10); PR comment when the trigger was a PR merge; and a history row in
 `qa/card-runs/<deployBranch>/<sha7>/report.json` that the board reads (via `qa-history.mjs`) at its next deploy for
-watched cards. Build failures are reported as `BUILD_FAILED`; only a harness crash fails a leg.
+watched cards and as the QA columns of a card-back tag row. Build failures are reported as `BUILD_FAILED`; only a
+harness crash fails a leg.

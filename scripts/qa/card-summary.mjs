@@ -11,7 +11,7 @@ const a = process.argv.slice(2), opt = (k, d) => { const i = a.indexOf(`--${k}`)
 const reportDir = opt('report'), resultFile = opt('result'), mdFile = opt('markdown');
 const build = opt('build', 'success'), qaExit = opt('qa-exit', '');
 const env = process.env;
-const r = { branch: env.BRANCH, deployBranch: env.DEPLOY_BRANCH, label: env.LABEL, sha: env.SHA, harnessSha: env.HARNESS_SHA, viewport: env.VIEWPORT, runUrl: env.RUN_URL, finishedAt: new Date().toISOString() };
+const r = { branch: env.BRANCH, deployBranch: env.DEPLOY_BRANCH, ...(env.TAG ? { tag: env.TAG } : {}), label: env.LABEL, sha: env.SHA, harnessSha: env.HARNESS_SHA, viewport: env.VIEWPORT, runUrl: env.RUN_URL, finishedAt: new Date().toISOString() };
 
 const reportPath = reportDir && join(reportDir, 'report.json');
 if (build !== 'success') Object.assign(r, { outcome: 'BUILD_FAILED', started: false });
@@ -46,7 +46,7 @@ writeFileSync(resultFile, JSON.stringify(r, null, 2) + '\n');
 
 const vp = r.profile ? `${r.profile.width}x${r.profile.height} @${r.profile.deviceScaleFactor ?? 1}x ${r.profile.mobile ? 'mobile+touch' : 'desktop'} ${r.profile.input}` : r.viewport;
 const md = [
-  `### QA: ${r.label} (\`${r.branch}\`)`, '',
+  `### QA: ${r.label} (\`${r.branch}\`${r.tag ? `, tag \`${r.tag}\`` : ''})`, '',
   '| | |', '|---|---|',
   `| Outcome | **${r.outcome}**${r.stop ? ` (${r.stop})` : ''} |`,
   `| Actions / duration | ${r.actions ?? '-'} / ${r.seconds ?? '-'} s |`,
