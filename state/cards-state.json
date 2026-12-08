@@ -1,32 +1,44 @@
 {
   "apps": {
     "cerebras.vibe": {
-      "tip": "7c8fd769d53faaac57dcd3d14359977930af395b",
-      "processTip": "7c8fd769d53faaac57dcd3d14359977930af395b",
+      "tip": "dd1b7fa27f783644daaf4a365550761694654bee",
+      "processTip": "dd1b7fa27f783644daaf4a365550761694654bee",
+      "tokenParser": 2,
       "process": {
-        "commits": 5,
-        "taggedCommits": 3,
+        "commits": 6,
+        "taggedCommits": 4,
+        "missingTokens": 2,
+        "tokenSources": {
+          "underscore": 1,
+          "tokens-est": 3,
+          "none": 2
+        },
         "tokensEst": 0,
         "kinds": {
           "docs": 3
         },
         "first": "2026-06-16T09:26:09.000Z",
-        "last": "2026-12-07T23:45:54.000Z",
+        "last": "2026-12-08T01:00:48.000Z",
         "base": "d6a0d1e",
         "baseTime": "2026-06-16T04:04:28-04:00"
       },
       "deployedSha": "7c8fd769d53faaac57dcd3d14359977930af395b",
       "deployedAt": null,
-      "decision": "unchanged",
-      "reason": "tip 7c8fd76 already recorded",
-      "checkedAt": "2026-12-08T00:19:14.871Z"
+      "decision": "docs-only",
+      "reason": "1 non-build file(s) changed since deploy 7c8fd76",
+      "checkedAt": "2026-12-08T01:02:36.975Z"
     },
     "claude.cli.opus-5-5.spec": {
       "tip": "78bb4f998d42fb07c4865fc375d613a01da461d2",
       "processTip": "78bb4f998d42fb07c4865fc375d613a01da461d2",
+      "tokenParser": 2,
       "process": {
         "commits": 34,
         "taggedCommits": 34,
+        "missingTokens": 0,
+        "tokenSources": {
+          "tokens-est": 34
+        },
         "tokensEst": 150800,
         "kinds": {
           "docs": 3,
@@ -44,14 +56,19 @@
       "deployedAt": null,
       "decision": "frozen",
       "reason": "pinned to 78bb4f9",
-      "checkedAt": "2026-12-08T00:19:14.871Z"
+      "checkedAt": "2026-12-08T01:02:36.975Z"
     },
     "claude.cli.opus-5-5.steering": {
       "tip": "d35402f3a954678ec205c5eb55dde49d15ec4142",
       "processTip": "d35402f3a954678ec205c5eb55dde49d15ec4142",
+      "tokenParser": 2,
       "process": {
         "commits": 17,
         "taggedCommits": 17,
+        "missingTokens": 0,
+        "tokenSources": {
+          "tokens-est": 17
+        },
         "tokensEst": 89000,
         "kinds": {
           "docs": 1,
@@ -69,14 +86,19 @@
       "deployedAt": null,
       "decision": "frozen",
       "reason": "pinned to d35402f",
-      "checkedAt": "2026-12-08T00:19:14.871Z"
+      "checkedAt": "2026-12-08T01:02:36.975Z"
     },
     "claude.cli.opus-5-5.vibe": {
       "tip": "bb12a9284674922a807bf64bb5ba143f3be859de",
       "processTip": "bb12a9284674922a807bf64bb5ba143f3be859de",
+      "tokenParser": 2,
       "process": {
         "commits": 10,
         "taggedCommits": 10,
+        "missingTokens": 0,
+        "tokenSources": {
+          "tokens-est": 10
+        },
         "tokensEst": 74500,
         "kinds": {
           "docs": 1,
@@ -94,14 +116,19 @@
       "deployedAt": null,
       "decision": "frozen",
       "reason": "pinned to bb12a92",
-      "checkedAt": "2026-12-08T00:19:14.871Z"
+      "checkedAt": "2026-12-08T01:02:36.975Z"
     },
     "claude.cli.sonnet-5-5.spec": {
       "tip": "7ad76dfb54e69b90db5ef63e92fe278d90565c11",
       "processTip": "7ad76dfb54e69b90db5ef63e92fe278d90565c11",
+      "tokenParser": 2,
       "process": {
         "commits": 27,
         "taggedCommits": 27,
+        "missingTokens": 0,
+        "tokenSources": {
+          "tokens-est": 27
+        },
         "tokensEst": 95300,
         "kinds": {
           "docs": 2,
@@ -119,14 +146,19 @@
       "deployedAt": null,
       "decision": "frozen",
       "reason": "pinned to 7ad76df",
-      "checkedAt": "2026-12-08T00:19:14.871Z"
+      "checkedAt": "2026-12-08T01:02:36.975Z"
     },
     "claude.cli.sonnet-5-5.steering": {
       "tip": "649c5f574537c32547defc16c5dcdc61b2c72283",
       "processTip": "649c5f574537c32547defc16c5dcdc61b2c72283",
+      "tokenParser": 2,
       "process": {
         "commits": 25,
         "taggedCommits": 25,
+        "missingTokens": 0,
+        "tokenSources": {
+          "tokens-est": 25
+        },
         "tokensEst": 62000,
         "kinds": {
           "docs": 1,
@@ -144,14 +176,19 @@
       "deployedAt": null,
       "decision": "frozen",
       "reason": "pinned to 649c5f5",
-      "checkedAt": "2026-12-08T00:19:14.871Z"
+      "checkedAt": "2026-12-08T01:02:36.975Z"
     },
     "claude.cli.sonnet-5-5.vibe": {
       "tip": "f3176514dd0df6e5ee36ae319df8e359f15aa5c1",
       "processTip": "f3176514dd0df6e5ee36ae319df8e359f15aa5c1",
+      "tokenParser": 2,
       "process": {
         "commits": 10,
         "taggedCommits": 10,
+        "missingTokens": 0,
+        "tokenSources": {
+          "tokens-est": 10
+        },
         "tokensEst": 26400,
         "kinds": {
           "docs": 1,
@@ -167,98 +204,131 @@
       "deployedAt": null,
       "decision": "frozen",
       "reason": "pinned to f317651",
-      "checkedAt": "2026-12-08T00:19:14.871Z"
+      "checkedAt": "2026-12-08T01:02:36.975Z"
     },
     "claude.vibe": {
-      "tip": "db459955483d03d34d2b180e9e6988a3e9c4ba43",
-      "processTip": "db459955483d03d34d2b180e9e6988a3e9c4ba43",
+      "tip": "16e15a63e0a216c7168d52aec2ce16cab602ddae",
+      "processTip": "16e15a63e0a216c7168d52aec2ce16cab602ddae",
+      "tokenParser": 2,
       "process": {
-        "commits": 4,
-        "taggedCommits": 3,
+        "commits": 5,
+        "taggedCommits": 4,
+        "missingTokens": 1,
+        "tokenSources": {
+          "underscore": 1,
+          "tokens-est": 3,
+          "none": 1
+        },
         "tokensEst": 0,
         "kinds": {
           "docs": 3
         },
         "first": "2026-06-16T12:10:46.000Z",
-        "last": "2026-12-07T23:45:51.000Z",
+        "last": "2026-12-08T01:00:44.000Z",
         "base": "d6a0d1e",
         "baseTime": "2026-06-16T04:04:28-04:00"
       },
       "deployedSha": "db459955483d03d34d2b180e9e6988a3e9c4ba43",
       "deployedAt": null,
-      "decision": "unchanged",
-      "reason": "tip db45995 already recorded",
-      "checkedAt": "2026-12-08T00:19:14.871Z"
+      "decision": "docs-only",
+      "reason": "1 non-build file(s) changed since deploy db45995",
+      "checkedAt": "2026-12-08T01:02:36.975Z"
     },
     "codex.vibe": {
-      "tip": "0366dc4a5015f260689be6cafcf9f2ae12ccdc72",
-      "processTip": "0366dc4a5015f260689be6cafcf9f2ae12ccdc72",
+      "tip": "4488b22aa9e6ee55f7a51774dad9b4fac20a9a4b",
+      "processTip": "4488b22aa9e6ee55f7a51774dad9b4fac20a9a4b",
+      "tokenParser": 2,
       "process": {
-        "commits": 4,
-        "taggedCommits": 3,
+        "commits": 5,
+        "taggedCommits": 4,
+        "missingTokens": 1,
+        "tokenSources": {
+          "underscore": 1,
+          "tokens-est": 3,
+          "none": 1
+        },
         "tokensEst": 0,
         "kinds": {
           "docs": 3
         },
         "first": "2026-06-16T09:29:16.000Z",
-        "last": "2026-12-07T23:45:52.000Z",
+        "last": "2026-12-08T01:00:46.000Z",
         "base": "d6a0d1e",
         "baseTime": "2026-06-16T04:04:28-04:00"
       },
       "deployedSha": "0366dc4a5015f260689be6cafcf9f2ae12ccdc72",
       "deployedAt": null,
-      "decision": "unchanged",
-      "reason": "tip 0366dc4 already recorded",
-      "checkedAt": "2026-12-08T00:19:14.871Z"
+      "decision": "docs-only",
+      "reason": "1 non-build file(s) changed since deploy 0366dc4",
+      "checkedAt": "2026-12-08T01:02:36.975Z"
     },
     "develop.kiro.vibe": {
-      "tip": "91d8f5a7a43449eeb0ea9271c02d0f1f5817e0f4",
-      "processTip": "91d8f5a7a43449eeb0ea9271c02d0f1f5817e0f4",
+      "tip": "6371064ab7be4f2e43b23172351fd01ec74c9cf9",
+      "processTip": "6371064ab7be4f2e43b23172351fd01ec74c9cf9",
+      "tokenParser": 2,
       "process": {
-        "commits": 4,
-        "taggedCommits": 3,
+        "commits": 5,
+        "taggedCommits": 4,
+        "missingTokens": 1,
+        "tokenSources": {
+          "underscore": 1,
+          "tokens-est": 3,
+          "none": 1
+        },
         "tokensEst": 0,
         "kinds": {
           "docs": 3
         },
         "first": "2026-06-16T09:09:02.000Z",
-        "last": "2026-12-07T23:45:56.000Z",
+        "last": "2026-12-08T01:00:50.000Z",
         "base": "d6a0d1e",
         "baseTime": "2026-06-16T04:04:28-04:00"
       },
       "deployedSha": "91d8f5a7a43449eeb0ea9271c02d0f1f5817e0f4",
       "deployedAt": null,
-      "decision": "unchanged",
-      "reason": "tip 91d8f5a already recorded",
-      "checkedAt": "2026-12-08T00:19:14.871Z"
+      "decision": "docs-only",
+      "reason": "1 non-build file(s) changed since deploy 91d8f5a",
+      "checkedAt": "2026-12-08T01:02:36.975Z"
     },
     "gemini.antigravity.vibe": {
-      "tip": "627c365297fd691cef3281fb6ec9e86b04bb58b7",
-      "processTip": "627c365297fd691cef3281fb6ec9e86b04bb58b7",
+      "tip": "096980cf21de959c51ed477cfc69c81cf32292ea",
+      "processTip": "096980cf21de959c51ed477cfc69c81cf32292ea",
+      "tokenParser": 2,
       "process": {
-        "commits": 6,
-        "taggedCommits": 3,
-        "tokensEst": 0,
+        "commits": 7,
+        "taggedCommits": 7,
+        "missingTokens": 0,
+        "tokenSources": {
+          "underscore": 4,
+          "tokens-est": 3
+        },
+        "tokensEst": 159264,
         "kinds": {
           "docs": 3
         },
         "first": "2026-06-24T07:18:19.000Z",
-        "last": "2026-12-07T23:45:57.000Z",
+        "last": "2026-12-08T01:00:52.000Z",
         "base": "d6a0d1e",
         "baseTime": "2026-06-16T04:04:28-04:00"
       },
       "deployedSha": "627c365297fd691cef3281fb6ec9e86b04bb58b7",
       "deployedAt": null,
-      "decision": "unchanged",
-      "reason": "tip 627c365 already recorded",
-      "checkedAt": "2026-12-08T00:19:14.871Z"
+      "decision": "docs-only",
+      "reason": "1 non-build file(s) changed since deploy 627c365",
+      "checkedAt": "2026-12-08T01:02:36.975Z"
     },
     "kirocrew.auto.spec": {
       "tip": "1fb4353a05157eb1916545aa594ee9437884f7ff",
       "processTip": "1fb4353a05157eb1916545aa594ee9437884f7ff",
+      "tokenParser": 2,
       "process": {
         "commits": 14,
         "taggedCommits": 10,
+        "missingTokens": 4,
+        "tokenSources": {
+          "tokens-est": 10,
+          "none": 4
+        },
         "tokensEst": 93300,
         "kinds": {
           "docs": 6,
@@ -275,7 +345,7 @@
       "deployedAt": null,
       "decision": "frozen",
       "reason": "pinned to 1fb4353",
-      "checkedAt": "2026-12-08T00:19:14.871Z"
+      "checkedAt": "2026-12-08T01:02:36.975Z"
     }
   },
   "tags": {
@@ -318,9 +388,21 @@
         "last": "2026-06-19T13:57:07.000Z",
         "tokens": {
           "sum": null,
-          "tagged": 0,
+          "counted": 0,
+          "missing": 2,
           "unknown": 0,
-          "untagged": 2
+          "merges": 0,
+          "taskCommits": 2,
+          "sources": {
+            "none": 2
+          },
+          "lowerBound": false,
+          "missingShas": [
+            "0a6ffbd",
+            "07ecf83"
+          ],
+          "warnings": [],
+          "parser": 2
         },
         "kinds": {},
         "merges": {
@@ -331,7 +413,9 @@
           "lookupErrors": 0,
           "prLookup": true
         }
-      }
+      },
+      "tokenParser": 2,
+      "tokensRecomputedAt": "2026-12-08T01:02:43.765Z"
     },
     "claude.cli.opus-5-5.spec/first": {
       "sha": "78bb4f998d42fb07c4865fc375d613a01da461d2",
@@ -382,9 +466,18 @@
         "last": "2026-10-14T09:46:44.000Z",
         "tokens": {
           "sum": 150800,
-          "tagged": 35,
+          "counted": 35,
+          "missing": 0,
           "unknown": 0,
-          "untagged": 0
+          "merges": 0,
+          "taskCommits": 35,
+          "sources": {
+            "tokens-est": 35
+          },
+          "lowerBound": false,
+          "missingShas": [],
+          "warnings": [],
+          "parser": 2
         },
         "kinds": {
           "docs": 4,
@@ -401,7 +494,9 @@
           "lookupErrors": 0,
           "prLookup": true
         }
-      }
+      },
+      "tokenParser": 2,
+      "tokensRecomputedAt": "2026-12-08T01:02:43.724Z"
     },
     "claude.cli.opus-5-5.steering/first": {
       "sha": "d35402f3a954678ec205c5eb55dde49d15ec4142",
@@ -450,9 +545,18 @@
         "last": "2026-10-14T10:28:05.000Z",
         "tokens": {
           "sum": 89000,
-          "tagged": 18,
+          "counted": 18,
+          "missing": 0,
           "unknown": 0,
-          "untagged": 0
+          "merges": 0,
+          "taskCommits": 18,
+          "sources": {
+            "tokens-est": 18
+          },
+          "lowerBound": false,
+          "missingShas": [],
+          "warnings": [],
+          "parser": 2
         },
         "kinds": {
           "docs": 2,
@@ -469,7 +573,9 @@
           "lookupErrors": 0,
           "prLookup": true
         }
-      }
+      },
+      "tokenParser": 2,
+      "tokensRecomputedAt": "2026-12-08T01:02:43.730Z"
     },
     "claude.cli.opus-5-5.vibe/first": {
       "sha": "bb12a9284674922a807bf64bb5ba143f3be859de",
@@ -520,9 +626,18 @@
         "last": "2026-10-14T09:55:37.000Z",
         "tokens": {
           "sum": 94500,
-          "tagged": 11,
+          "counted": 11,
+          "missing": 0,
           "unknown": 0,
-          "untagged": 0
+          "merges": 0,
+          "taskCommits": 11,
+          "sources": {
+            "tokens-est": 11
+          },
+          "lowerBound": false,
+          "missingShas": [],
+          "warnings": [],
+          "parser": 2
         },
         "kinds": {
           "docs": 2,
@@ -539,7 +654,9 @@
           "lookupErrors": 0,
           "prLookup": true
         }
-      }
+      },
+      "tokenParser": 2,
+      "tokensRecomputedAt": "2026-12-08T01:02:43.718Z"
     },
     "claude.cli.sonnet-5-5.spec/first": {
       "sha": "7ad76dfb54e69b90db5ef63e92fe278d90565c11",
@@ -590,9 +707,18 @@
         "last": "2026-10-14T09:04:07.000Z",
         "tokens": {
           "sum": 95300,
-          "tagged": 28,
+          "counted": 28,
+          "missing": 0,
           "unknown": 0,
-          "untagged": 0
+          "merges": 0,
+          "taskCommits": 28,
+          "sources": {
+            "tokens-est": 28
+          },
+          "lowerBound": false,
+          "missingShas": [],
+          "warnings": [],
+          "parser": 2
         },
         "kinds": {
           "docs": 3,
@@ -609,7 +735,9 @@
           "lookupErrors": 0,
           "prLookup": true
         }
-      }
+      },
+      "tokenParser": 2,
+      "tokensRecomputedAt": "2026-12-08T01:02:43.742Z"
     },
     "claude.cli.sonnet-5-5.steering/first": {
       "sha": "649c5f574537c32547defc16c5dcdc61b2c72283",
@@ -660,9 +788,18 @@
         "last": "2026-10-14T15:41:44.000Z",
         "tokens": {
           "sum": 62000,
-          "tagged": 26,
+          "counted": 26,
+          "missing": 0,
           "unknown": 0,
-          "untagged": 0
+          "merges": 0,
+          "taskCommits": 26,
+          "sources": {
+            "tokens-est": 26
+          },
+          "lowerBound": false,
+          "missingShas": [],
+          "warnings": [],
+          "parser": 2
         },
         "kinds": {
           "docs": 2,
@@ -679,7 +816,9 @@
           "lookupErrors": 0,
           "prLookup": true
         }
-      }
+      },
+      "tokenParser": 2,
+      "tokensRecomputedAt": "2026-12-08T01:02:43.748Z"
     },
     "claude.cli.sonnet-5-5.vibe/first": {
       "sha": "f3176514dd0df6e5ee36ae319df8e359f15aa5c1",
@@ -730,9 +869,18 @@
         "last": "2026-10-14T15:45:28.000Z",
         "tokens": {
           "sum": 26400,
-          "tagged": 11,
+          "counted": 11,
+          "missing": 0,
           "unknown": 0,
-          "untagged": 0
+          "merges": 0,
+          "taskCommits": 11,
+          "sources": {
+            "tokens-est": 11
+          },
+          "lowerBound": false,
+          "missingShas": [],
+          "warnings": [],
+          "parser": 2
         },
         "kinds": {
           "docs": 2,
@@ -747,7 +895,9 @@
           "lookupErrors": 0,
           "prLookup": true
         }
-      }
+      },
+      "tokenParser": 2,
+      "tokensRecomputedAt": "2026-12-08T01:02:43.736Z"
     },
     "claude.vibe/first": {
       "sha": "590a6cc63b79876d921918eca7125c2fde23f958",
@@ -788,9 +938,20 @@
         "last": "2026-06-16T12:10:46.000Z",
         "tokens": {
           "sum": null,
-          "tagged": 0,
+          "counted": 0,
+          "missing": 1,
           "unknown": 0,
-          "untagged": 1
+          "merges": 0,
+          "taskCommits": 1,
+          "sources": {
+            "none": 1
+          },
+          "lowerBound": false,
+          "missingShas": [
+            "590a6cc"
+          ],
+          "warnings": [],
+          "parser": 2
         },
         "kinds": {},
         "merges": {
@@ -801,7 +962,9 @@
           "lookupErrors": 0,
           "prLookup": true
         }
-      }
+      },
+      "tokenParser": 2,
+      "tokensRecomputedAt": "2026-12-08T01:02:43.754Z"
     },
     "codex.vibe/first": {
       "sha": "4b4fb915b615657aedb52f9446132b8edb65447b",
@@ -842,9 +1005,20 @@
         "last": "2026-06-16T09:29:16.000Z",
         "tokens": {
           "sum": null,
-          "tagged": 0,
+          "counted": 0,
+          "missing": 1,
           "unknown": 0,
-          "untagged": 1
+          "merges": 0,
+          "taskCommits": 1,
+          "sources": {
+            "none": 1
+          },
+          "lowerBound": false,
+          "missingShas": [
+            "4b4fb91"
+          ],
+          "warnings": [],
+          "parser": 2
         },
         "kinds": {},
         "merges": {
@@ -855,7 +1029,9 @@
           "lookupErrors": 0,
           "prLookup": true
         }
-      }
+      },
+      "tokenParser": 2,
+      "tokensRecomputedAt": "2026-12-08T01:02:43.759Z"
     },
     "develop.kiro.vibe/first": {
       "sha": "fc5b82e2e4f4a25b60f983ea619b25debf7a2d15",
@@ -896,9 +1072,20 @@
         "last": "2026-06-16T09:09:02.000Z",
         "tokens": {
           "sum": null,
-          "tagged": 0,
+          "counted": 0,
+          "missing": 1,
           "unknown": 0,
-          "untagged": 1
+          "merges": 0,
+          "taskCommits": 1,
+          "sources": {
+            "none": 1
+          },
+          "lowerBound": false,
+          "missingShas": [
+            "fc5b82e"
+          ],
+          "warnings": [],
+          "parser": 2
         },
         "kinds": {},
         "merges": {
@@ -909,7 +1096,9 @@
           "lookupErrors": 0,
           "prLookup": true
         }
-      }
+      },
+      "tokenParser": 2,
+      "tokensRecomputedAt": "2026-12-08T01:02:43.770Z"
     },
     "gemini.antigravity.vibe/first": {
       "sha": "6872c79ec67fe7088d2e3d152ed37ecf1acd29d9",
@@ -949,10 +1138,19 @@
         "first": "2026-06-24T07:18:19.000Z",
         "last": "2026-06-24T08:24:05.000Z",
         "tokens": {
-          "sum": null,
-          "tagged": 0,
+          "sum": 159264,
+          "counted": 3,
+          "missing": 0,
           "unknown": 0,
-          "untagged": 3
+          "merges": 0,
+          "taskCommits": 3,
+          "sources": {
+            "underscore": 3
+          },
+          "lowerBound": false,
+          "missingShas": [],
+          "warnings": [],
+          "parser": 2
         },
         "kinds": {},
         "merges": {
@@ -963,7 +1161,9 @@
           "lookupErrors": 0,
           "prLookup": true
         }
-      }
+      },
+      "tokenParser": 2,
+      "tokensRecomputedAt": "2026-12-08T01:02:43.776Z"
     },
     "kirocrew.auto.spec/first": {
       "sha": "1fb4353a05157eb1916545aa594ee9437884f7ff",
@@ -1004,9 +1204,26 @@
         "last": "2026-12-04T21:36:45.000Z",
         "tokens": {
           "sum": 93300,
-          "tagged": 10,
+          "counted": 10,
+          "missing": 6,
           "unknown": 0,
-          "untagged": 7
+          "merges": 1,
+          "taskCommits": 16,
+          "sources": {
+            "tokens-est": 10,
+            "none": 6
+          },
+          "lowerBound": true,
+          "missingShas": [
+            "b201a04",
+            "e1fbc6f",
+            "a9211a5",
+            "54e3bd3",
+            "4109806",
+            "e7faa44"
+          ],
+          "warnings": [],
+          "parser": 2
         },
         "kinds": {
           "docs": 6,
@@ -1022,8 +1239,10 @@
           "lookupErrors": 0,
           "prLookup": true
         }
-      }
+      },
+      "tokenParser": 2,
+      "tokensRecomputedAt": "2026-12-08T01:02:43.781Z"
     }
   },
-  "updatedAt": "2026-12-08T00:19:14.871Z"
+  "updatedAt": "2026-12-08T01:02:36.975Z"
 }
