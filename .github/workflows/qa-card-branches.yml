@@ -13,6 +13,11 @@ on:
         description: 'Card branch (e.g. claude.vibe, kirocrew.auto.spec) or "all"'
         required: true
         default: all
+      target:
+        description: 'tips = branch tip / frozen commit (default); tags = every <app-branch>/* tag without a QA report yet'
+        type: choice
+        options: [tips, tags]
+        default: tips
       viewport:
         description: 'Device profile'
         type: choice
@@ -35,21 +40,26 @@ jobs:
       runs: ${{ steps.plan.outputs.runs }}
       has_runs: ${{ steps.plan.outputs.has_runs }}
       updates: ${{ steps.plan.outputs.updates }}
+      tag_updates: ${{ steps.plan.outputs.tag_updates }}
       has_updates: ${{ steps.plan.outputs.has_updates }}
     steps:
       - uses: actions/checkout@v4
         with:
           sparse-checkout: |
             scripts/qa
+            scripts/lib
+            config
             experiments
             qa/card-qa-state.json
+            qa/card-runs
       - id: plan
         env:
           GH_TOKEN: ${{ github.token }}
           EVENT: ${{ github.event_name }}
           BRANCH: ${{ inputs.branch }}
           VIEWPORT: ${{ inputs.viewport }}
-        run: node scripts/qa/card-branches.mjs plan --event "$EVENT" --branch "${BRANCH:-all}" --viewport "${VIEWPORT:-iphone-15-pro}"
+          TARGET: ${{ inputs.target }}
+        run: node scripts/qa/card-branches.mjs plan --event "$EVENT" --branch "${BRANCH:-all}" --viewport "${VIEWPORT:-iphone-15-pro}" --target "${TARGET:-tips}"
 
   qa:
     needs: plan
@@ -63,10 +73,13 @@ jobs:
       fail-fast: false
       max-parallel: 4
       matrix: ${{ fromJSON(needs.plan.outputs.matrix) }}
-    name: qa (${{ matrix.branch }})
+    name: qa (${{ matrix.branch }} ${{ matrix.tag || 'tip' }})
     env:
       BRANCH: ${{ matrix.branch }}
       DEPLOY_BRANCH: ${{ matrix.deployBranch }}
+      KEY: ${{ matrix.key }}
+      TAG: ${{ matrix.tag }}
+      APP_DIR: ${{ matrix.appDir }}
       LABEL: ${{ matrix.label }}
       SHA: ${{ matrix.sha }}
       HARNESS_SHA: ${{ github.sha }}
@@ -94,7 +107,7 @@ jobs:
       - name: Build card app
         id: build
         continue-on-error: true
-        run: node harness/scripts/qa/card-build.mjs target
+        run: node harness/scripts/qa/card-build.mjs target "$APP_DIR"
       - name: Run QA player (DOM observer, ${{ matrix.viewport }})
         id: qa
         if: steps.build.outcome == 'success'
@@ -116,16 +129,16 @@ jobs:
           BUILD: ${{ steps.build.outcome }}
           QA_EXIT: ${{ steps.qa.outputs.exit }}
         run: |
-          node harness/scripts/qa/card-summary.mjs --report qa-report --result "qa-result/$DEPLOY_BRANCH/result.json" \
+          node harness/scripts/qa/card-summary.mjs --report qa-report --result "qa-result/$KEY/result.json" \
             --markdown summary.md --build "$BUILD" --qa-exit "$QA_EXIT"
           cat summary.md >> "$GITHUB_STEP_SUMMARY"
-          echo "outcome=$(node -p "require('./qa-result/$DEPLOY_BRANCH/result.json').outcome")" >> "$GITHUB_OUTPUT"
+          echo "outcome=$(node -p "require('./qa-result/$KEY/result.json').outcome")" >> "$GITHUB_OUTPUT"
         id: summary
       - name: Upload QA report
         if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: qa-report-${{ matrix.deployBranch }}
+          name: qa-report-${{ matrix.key }}
           path: |
             qa-report
             summary.md
@@ -136,8 +149,8 @@ jobs:
         if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: qa-result-${{ matrix.deployBranch }}
-          path: qa-result/${{ matrix.deployBranch }}
+          name: qa-result-${{ matrix.key }}
+          path: qa-result/${{ matrix.key }}
           retention-days: 3
       - name: Comment on the merged PR
         if: always() && matrix.pr
@@ -169,8 +182,9 @@ jobs:
         env:
           RUNS: ${{ needs.plan.outputs.runs }}
           UPDATES: ${{ needs.plan.outputs.updates }}
+          TAG_UPDATES: ${{ needs.plan.outputs.tag_updates }}
           RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
-        run: node scripts/qa/card-branches.mjs record --runs "$RUNS" --updates "$UPDATES" --results qa-results-in --run-url "$RUN_URL"
+        run: node scripts/qa/card-branches.mjs record --runs "$RUNS" --updates "$UPDATES" --tag-updates "$TAG_UPDATES" --results qa-results-in --run-url "$RUN_URL"
       - name: Commit to main ([skip ci], no board deploy)
         run: |
           git config user.name "github-actions[bot]"

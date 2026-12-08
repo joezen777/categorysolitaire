@@ -57,9 +57,49 @@ export function detectMerge(repo, branch, base, tip, api = gh) {
   return { merge: false, pr: null, via: `${firstParent.length} new commit(s), none from a PR merge`, status };
 }
 
-export function plan({ event, branch = 'all', viewport = 'iphone-15-pro', state, tips, repo, api = gh, now = new Date().toISOString() }) {
-  const all = cards(), runs = [], updates = {}, notes = [];
-  const entry = (c, sha, reason, pr = null) => ({ branch: c.branch, deployBranch: c.deployBranch, label: c.label, sha, watched: c.watched, pr, viewport, reason });
+/** Tags on the remote, peeled to their commit: { 'claude.vibe/first': sha }. One cheap `git ls-remote --tags`. */
+export function remoteTags(repo) {
+  const out = execFileSync('git', ['ls-remote', '--tags', `https://github.com/${repo}`], { encoding: 'utf8' });
+  const tags = {};
+  for (const line of out.trim().split('\n').filter(Boolean)) {
+    const [sha, ref] = line.split('\t');
+    const name = ref.replace('refs/tags/', '');
+    if (name.endsWith('^{}')) tags[name.slice(0, -3)] = sha; // peeled commit of an annotated tag wins
+    else if (!(name in tags)) tags[name] = sha;
+  }
+  return tags;
+}
+
+/** Tags of one card: `<branch>/<name>` (exact namespace, so `a.b/x` never matches `a.b.c`). */
+export const tagsOf = (c, tags) => Object.entries(tags || {}).filter(([t]) => t.startsWith(`${c.branch}/`)).map(([tag, sha]) => ({ tag, sha }));
+
+const reportKey = (deployBranch, sha) => `${deployBranch}/${sha.slice(0, 7)}`;
+/** Existing QA reports on main: Set of `<deployBranch>/<sha7>` from qa/card-runs. */
+export function existingReports(base = root) {
+  const dir = join(base, 'qa', 'card-runs'), keys = new Set();
+  if (!existsSync(dir)) return keys;
+  for (const d of readdirSync(dir)) {
+    if (!existsSync(join(dir, d)) || d.startsWith('.')) continue;
+    try { for (const sha7 of readdirSync(join(dir, d))) if (existsSync(join(dir, d, sha7, 'report.json'))) keys.add(`${d}/${sha7}`); } catch { /* not a dir */ }
+  }
+  return keys;
+}
+
+/**
+ * Decide the QA legs.
+ *   schedule: watched tips with a new PR merge (as before) + new or moved tags (`<branch>/*`, any card).
+ *             First sight of tags (state.tags missing) seeds them without QA.
+ *   dispatch: target 'tips' (default) = tip / frozen commit of the chosen card(s); 'tags' = every tag of the chosen
+ *             card(s) whose commit has no QA report yet in qa/card-runs (so a re-dispatch never re-runs a tag).
+ * Returns { runs, updates (branch state), tagUpdates (tag state), notes }.
+ */
+export function plan({ event, branch = 'all', viewport = 'iphone-15-pro', target = 'tips', state, tips, tags = {}, reports = new Set(), repo, api = gh, now = new Date().toISOString(), all = cards() }) {
+  const runs = [], updates = {}, tagUpdates = {}, notes = [];
+  const entry = (c, sha, reason, pr = null, tag = null) => ({
+    branch: c.branch, deployBranch: c.deployBranch, label: c.label, appDir: c.appDir || '.', sha, watched: c.watched && !tag, pr, viewport, reason,
+    tag, key: `${c.deployBranch}-${sha.slice(0, 7)}`,
+  });
+  const add = run => { if (!runs.some(r => r.key === run.key)) runs.push(run); };
   // Seed watched branches that have no state yet, so the first scheduled run never mass-triggers QA.
   for (const c of all.filter(c => c.watched)) {
     if (!tips[c.branch]) { notes.push(`${c.branch}: branch not found`); continue; }
@@ -69,27 +109,47 @@ export function plan({ event, branch = 'all', viewport = 'iphone-15-pro', state,
     const pick = branch === 'all' ? all : all.filter(c => c.branch === branch || c.deployBranch === branch);
     if (!pick.length) throw new Error(`Unknown card branch "${branch}". Known: ${all.map(c => c.branch).join(', ')}`);
     for (const c of pick) {
+      if (target === 'tags') {
+        const list = tagsOf(c, tags);
+        if (!list.length) notes.push(`${c.branch}: no tags`);
+        for (const t of list) {
+          if (viewport === 'iphone-15-pro' && reports.has(reportKey(c.deployBranch, t.sha))) { notes.push(`${t.tag}: QA report already exists for ${t.sha.slice(0, 7)}; skipped`); tagUpdates[t.tag] = { sha: t.sha, at: now, note: 'report already on main' }; continue; }
+          add(entry(c, t.sha, `manual dispatch (tag ${t.tag})`, null, t.tag));
+        }
+        continue;
+      }
       const sha = c.watched ? tips[c.branch] : c.ref;
       if (!sha) { notes.push(`${c.branch}: no commit to test`); continue; }
-      runs.push(entry(c, sha, c.watched ? 'manual dispatch (branch tip)' : 'manual dispatch (frozen card commit)'));
+      add(entry(c, sha, c.watched ? 'manual dispatch (branch tip)' : 'manual dispatch (frozen card commit)'));
     }
   } else {
     for (const c of all.filter(c => c.watched)) {
       const last = state.branches?.[c.branch]?.sha, tip = tips[c.branch];
       if (!last || !tip || last === tip) continue;
       const m = detectMerge(repo, c.branch, last, tip, api);
-      if (m.merge) { runs.push(entry(c, tip, m.via, m.pr)); notes.push(`${c.branch}: ${m.via} -> QA ${tip.slice(0, 7)}`); }
+      if (m.merge) { add(entry(c, tip, m.via, m.pr)); notes.push(`${c.branch}: ${m.via} -> QA ${tip.slice(0, 7)}`); }
       else { updates[c.branch] = { sha: tip, at: now, note: `advanced without QA: ${m.via}` }; notes.push(`${c.branch}: ${m.via}; state advanced`); }
     }
+    const seeding = !state.tags;
+    for (const c of all) {
+      for (const t of tagsOf(c, tags)) {
+        if (state.tags?.[t.tag]?.sha === t.sha) continue;
+        if (seeding) { tagUpdates[t.tag] = { sha: t.sha, at: now, note: 'seeded (no QA)' }; continue; }
+        if (reports.has(reportKey(c.deployBranch, t.sha))) { tagUpdates[t.tag] = { sha: t.sha, at: now, note: 'report already on main' }; notes.push(`${t.tag}: already has a QA report`); continue; }
+        add(entry(c, t.sha, `new tag ${t.tag}`, null, t.tag));
+        notes.push(`${t.tag}: new tag -> QA ${t.sha.slice(0, 7)}`);
+      }
+    }
+    if (seeding && Object.keys(tagUpdates).length) notes.push(`tags: seeded ${Object.keys(tagUpdates).length} without QA`);
   }
-  return { runs, updates, notes };
+  return { runs, updates, tagUpdates, notes };
 }
 
 /** Board history row (read by scripts/qa-history.mjs) from one QA leg's result.json. */
 export function historyReport(r) {
   const confirmed = r.confirmed ?? null;
   return {
-    source: 'qa-card-branches workflow (DOM observer)', branch: r.branch, deployBranch: r.deployBranch, sha: r.sha,
+    source: 'qa-card-branches workflow (DOM observer)', branch: r.branch, deployBranch: r.deployBranch, sha: r.sha, ...(r.tag ? { tag: r.tag } : {}),
     generatedAt: r.finishedAt, viewport: r.viewport, harnessSha: r.harnessSha, runUrl: r.runUrl, outcome: r.outcome, stop: r.stop,
     actions: r.actions, seconds: r.seconds, card: { stats: {} },
     summary: {
@@ -99,10 +159,11 @@ export function historyReport(r) {
   };
 }
 
-export function record({ statePath, runs, updates, resultsDir, runUrl, now = new Date().toISOString() }) {
+export function record({ statePath, runs, updates, tagUpdates = {}, resultsDir, runUrl, now = new Date().toISOString(), base = root }) {
   const state = readJson(statePath, { branches: {} });
   state.branches ||= {};
   Object.assign(state.branches, updates);
+  if (Object.keys(tagUpdates).length || runs.some(r => r.tag)) state.tags = { ...(state.tags || {}), ...tagUpdates };
   const results = [];
   if (resultsDir && existsSync(resultsDir)) {
     for (const d of readdirSync(resultsDir)) {
@@ -111,11 +172,12 @@ export function record({ statePath, runs, updates, resultsDir, runUrl, now = new
     }
   }
   for (const run of runs) {
-    const r = results.find(x => x.deployBranch === run.deployBranch && x.sha === run.sha)
-      || { ...run, outcome: 'NO_RESULT', finishedAt: now, runUrl };
+    const found = results.find(x => x.deployBranch === run.deployBranch && x.sha === run.sha);
+    const r = found ? { ...found, tag: found.tag || run.tag || undefined } : { ...run, outcome: 'NO_RESULT', finishedAt: now, runUrl };
     if (run.watched) state.branches[run.branch] = { sha: run.sha, at: now, outcome: r.outcome, pr: run.pr, runUrl };
+    if (run.tag) state.tags[run.tag] = { sha: run.sha, at: now, outcome: r.outcome, runUrl };
     if (r.outcome === 'NO_RESULT') continue;
-    const dir = join(root, 'qa', 'card-runs', run.deployBranch, run.sha.slice(0, 7));
+    const dir = join(base, 'qa', 'card-runs', run.deployBranch, run.sha.slice(0, 7));
     mkdirSync(dir, { recursive: true });
     writeFileSync(join(dir, 'report.json'), JSON.stringify(historyReport(r), null, 2) + '\n');
   }
@@ -133,19 +195,21 @@ if (process.argv[1] === fileURLToPath(import.meta.url)) {
   if (cmd === 'list') {
     for (const c of cards()) console.log(`${c.watched ? 'watched' : 'manual '}  ${c.branch.padEnd(32)} ${c.deployBranch.padEnd(32)} ${c.ref || '(branch tip)'}`);
   } else if (cmd === 'plan') {
-    const p = plan({ event: opt('event', 'schedule'), branch: opt('branch', 'all') || 'all', viewport: opt('viewport', 'iphone-15-pro') || 'iphone-15-pro', state: readJson(statePath, { branches: {} }), tips: remoteTips(repo), repo });
+    const p = plan({ event: opt('event', 'schedule'), branch: opt('branch', 'all') || 'all', viewport: opt('viewport', 'iphone-15-pro') || 'iphone-15-pro',
+      target: opt('target', 'tips') || 'tips', state: readJson(statePath, { branches: {} }), tips: remoteTips(repo), tags: remoteTags(repo), reports: existingReports(), repo });
     for (const n of p.notes) console.log(n);
     out('matrix', JSON.stringify({ include: p.runs }));
     out('runs', JSON.stringify(p.runs));
     out('has_runs', String(p.runs.length > 0));
     out('updates', JSON.stringify(p.updates));
-    out('has_updates', String(Object.keys(p.updates).length > 0));
+    out('tag_updates', JSON.stringify(p.tagUpdates));
+    out('has_updates', String(Object.keys(p.updates).length + Object.keys(p.tagUpdates).length > 0));
     if (process.env.GITHUB_STEP_SUMMARY) appendFileSync(process.env.GITHUB_STEP_SUMMARY, `### QA card watcher\n\n${p.notes.map(n => `- ${n}`).join('\n') || '- nothing changed'}\n\nQA legs: ${p.runs.length}\n`);
   } else if (cmd === 'record') {
-    const s = record({ statePath, runs: JSON.parse(opt('runs', '[]')), updates: JSON.parse(opt('updates', '{}')), resultsDir: opt('results'), runUrl: opt('run-url') });
+    const s = record({ statePath, runs: JSON.parse(opt('runs', '[]')), updates: JSON.parse(opt('updates', '{}')), tagUpdates: JSON.parse(opt('tag-updates', '{}') || '{}'), resultsDir: opt('results'), runUrl: opt('run-url') });
     console.log(JSON.stringify(s, null, 2));
   } else {
-    console.error('usage: card-branches.mjs list | plan --event E [--branch B] [--viewport V] | record --runs JSON --updates JSON --results DIR');
+    console.error('usage: card-branches.mjs list | plan --event E [--branch B] [--viewport V] [--target tips|tags] | record --runs JSON --updates JSON [--tag-updates JSON] --results DIR');
     process.exitCode = 2;
   }
 }
