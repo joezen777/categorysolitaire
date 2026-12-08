@@ -1,0 +1,9 @@
+{
+  "type": "object",
+  "properties": {
+    "loaded": {"type": "boolean"},
+    "score": {"type": "string"},
+    "board": {"type": "string"}
+  },
+  "required": ["loaded", "board"]
+}

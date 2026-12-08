@@ -1,0 +1,9 @@
+{{rules}}
+{{recent_moves}}
+Make exactly ONE legal move now, in this order of preference: (1) a face-up item card onto the foundation slot holding
+its category title; (2) a face-up title card into an empty foundation slot; (3) a face-up card onto a same-category
+face-up card in another tableau column, or into an empty column; (4) otherwise tap the source deck once to deal a card
+(or tap the empty source slot to recycle the draft pile). Do not undo or repeat the previous move. Then stop and report.
+Report: moved (true only if the board changed), move (what you did, naming the cards), won (true only if the
+'Game Over - You Win!' modal is visible), anomaly (anything that contradicts the rules above, e.g. an illegal move
+accepted, a legal move refused, a card that did not flip face-up, a wrong x/y counter or score; empty string if none).

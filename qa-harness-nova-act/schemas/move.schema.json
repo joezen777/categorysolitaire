@@ -1,0 +1,10 @@
+{
+  "type": "object",
+  "properties": {
+    "moved": {"type": "boolean"},
+    "move": {"type": "string"},
+    "won": {"type": "boolean"},
+    "anomaly": {"type": "string"}
+  },
+  "required": ["moved", "move", "won", "anomaly"]
+}

@@ -1,0 +1,3 @@
+{{rules}}
+Do not move anything. Look at the screen and report whether the game board is loaded (source deck, draft pile, five
+foundation slots, five tableau columns), the score, and a one-paragraph description of the face-up cards.
