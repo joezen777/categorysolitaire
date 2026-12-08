@@ -7,17 +7,19 @@ import {readFileSync} from 'node:fs';
 import {openBrowser,perform} from './qa/browser.mjs';
 import {observe} from './qa/observer.mjs';
 import {Ledger,OUTCOMES,chooseAction,stateKey,actionKey} from './qa/oracle.mjs';
+import {PassGuard} from './qa/passes.mjs';
 import {deviceProfile} from './qa/devices.mjs';
 
 // Freeze loaded-code hashes once; later runs in this process must not hash edited files.
-const MODULE_HASHES=Object.fromEntries(['deck.mjs','oracle.mjs','observer.mjs','browser.mjs','devices.mjs'].map(f=>[f,createHash('sha256').update(readFileSync(new URL(`./qa/${f}`,import.meta.url))).digest('hex')]));
+const MODULE_HASHES=Object.fromEntries(['deck.mjs','oracle.mjs','observer.mjs','browser.mjs','devices.mjs','passes.mjs'].map(f=>[f,createHash('sha256').update(readFileSync(new URL(`./qa/${f}`,import.meta.url))).digest('hex')]));
 
 export function parseArgs(args){
-  const c={backend:'local',observer:'vision',model:'qwen3.6:latest',visionUrl:'http://localhost:11434',inferenceMs:120000,awsProfile:'opensearchprod',region:'us-east-1',browserId:'aws.browser.v1',profileSlot:0,settleMs:600,maxSteps:1500,maxSeconds:1200,games:10,probe:false,output:`qa-results/${new Date().toISOString().replace(/[:.]/g,'-')}`};
-  const keys={'profile-slot':'profileSlot','settle-ms':'settleMs','url':'url','output':'output','backend':'backend','observer':'observer','model':'model','vision-url':'visionUrl','python':'python','aws-profile':'awsProfile','region':'region','browser-id':'browserId','max-steps':'maxSteps','max-seconds':'maxSeconds','games':'games','inference-ms':'inferenceMs','device':'device','input':'input'};
+  const c={idlePasses:0,backend:'local',observer:'vision',model:'qwen3.6:latest',visionUrl:'http://localhost:11434',inferenceMs:120000,awsProfile:'opensearchprod',region:'us-east-1',browserId:'aws.browser.v1',profileSlot:0,settleMs:600,maxSteps:1500,maxSeconds:1200,games:10,probe:false,output:`qa-results/${new Date().toISOString().replace(/[:.]/g,'-')}`};
+  const keys={'idle-passes':'idlePasses','profile-slot':'profileSlot','settle-ms':'settleMs','url':'url','output':'output','backend':'backend','observer':'observer','model':'model','vision-url':'visionUrl','python':'python','aws-profile':'awsProfile','region':'region','browser-id':'browserId','max-steps':'maxSteps','max-seconds':'maxSeconds','games':'games','inference-ms':'inferenceMs','device':'device','input':'input'};
   for(let i=0;i<args.length;i++){const k=args[i].replace(/^--/,'');if(['probe','headed','video','validate-only','calibration'].includes(k)){c[k.replace('-only','Only')]=true;continue;}if(!keys[k]||!args[i+1])throw new Error(`Unknown/missing option ${args[i]}`);const key=keys[k],v=args[++i];c[key]=typeof c[key]==='number'?Number(v):v;}
   if(!c.url||!['http:','https:'].includes(new URL(c.url).protocol))throw new Error('--url must be an HTTP(S) game URL');
   if(!['local','agentcore'].includes(c.backend)||!['vision','dom'].includes(c.observer))throw new Error('Unsupported backend/observer');
+  if(!Number.isInteger(c.idlePasses)||c.idlePasses<0)throw new Error('idlePasses must be a non-negative integer');
   for(const k of ['maxSteps','maxSeconds','games','inferenceMs','settleMs'])if(!Number.isInteger(c[k])||c[k]<1)throw new Error(`${k} must be a positive integer`);
   if(!Number.isInteger(c.profileSlot)||c.profileSlot<0||c.profileSlot>10||c.profileSlot&&c.games!==1)throw new Error('--profile-slot requires one game and a slot from 1 to 10');
   if(c.games>10)throw new Error('Use separate batches for more than ten slots');
@@ -61,12 +63,12 @@ export async function run(config,deps={}){
       o=await get(0);row.opening=row.final;
       if(!o.boardVisible&&o.controls.find(c=>c.name==='start')){await perform(session.page,o,{kind:'control',...o.controls.find(c=>c.name==='start')},profile);await session.page.waitForTimeout(config.settleMs??600);o=await get('start');}
       ledger.observeInitial(o);row.started=o.boardVisible;if(row.started)row.outcome='INCOMPLETE';await event({type:'initial',observation:o});
-      const triedByState=new Map(),retried=new Set();
+      const triedByState=new Map(),retried=new Set(),passes=new PassGuard(config.probe?0:config.idlePasses);
       row.stop=o.boardVisible?'ACTION_BUDGET':'BOARD_NOT_RECOGNIZED';
       for(let step=0;o.boardVisible&&!o.winClaim&&step<config.maxSteps;step++){
         if(Date.now()-begin>=config.maxSeconds*1000){row.stop='WALL_TIME_BUDGET';break;}
         const key=stateKey(o),tried=triedByState.get(key)||new Set();triedByState.set(key,tried);
-        const a=chooseAction(o,tried,config.probe);if(!a){row.stop=config.probe?'PROBE_PREREQUISITES_EXHAUSTED':'POLICY_EXHAUSTED';break;}
+        const a=chooseAction(o,tried,config.probe)||passes.fallback(o);if(!a){row.stop=config.probe?'PROBE_PREREQUISITES_EXHAUSTED':'POLICY_EXHAUSTED';row.stopRule='no untried legal action in the observed state';break;}
         tried.add(actionKey(a));const before=o,pre=row.final;row.actions++;
         const during=join(dir,`gesture-${row.actions}.png`);const delivery=await perform(session.page,before,a,profile,during);
         await session.page.waitForTimeout(config.settleMs??600);o=await get(row.actions);
@@ -75,7 +77,9 @@ export async function run(config,deps={}){
         let verdict;if(stateKey(o)!==stateKey(settled)||o.winClaim!==settled.winClaim){ledger.gaps++;verdict={effect:'UNKNOWN',reason:'UNSETTLED'};}else verdict=ledger.verify(before,a,settled,delivery);
         if(verdict.effect==='UNCHANGED'&&a.status==='LEGAL'&&delivery.confirmed&&!retried.has(key+actionKey(a))){retried.add(key+actionKey(a));tried.delete(actionKey(a));}
         o=settled;await event({type:'action',action:a,delivery,verdict,before,after:o,evidence:{before:pre,during,after:row.final}});
+        const passStop=passes.record(a,verdict);if(passes.enabled)row.passes=passes.json();
         row.ledger=ledger.json();row.seconds=(Date.now()-begin)/1000;await atomic(join(dir,'checkpoint.json'),row);
+        if(passStop){row.stop='POLICY_EXHAUSTED';row.stopRule=passStop;break;}
         if(config.probe&&verdict.effect==='ACCEPTED'){row.stop='PROBE_CHANGED_STATE';break;}
       }
       row.finalScore=o.score;row.outcome=ledger.outcome(o);if(row.started&&row.outcome==='NOT_STARTED')row.outcome='INCOMPLETE';if(o.winClaim)row.stop='WIN_CLAIM';else if(!o.boardVisible)row.stop=session.runtime.some(e=>e.type==='pageerror')?'BOARD_LOST_WITH_RUNTIME_ERROR':'BOARD_NOT_RECOGNIZED';

@@ -27,7 +27,7 @@ the commit. No AWS resource or credential belongs to this repo.
 ## Files
 | File | What it controls |
 |---|---|
-| `harness.json` | `format_version` (1), `harness_version`, the Bedrock model and inference settings, the AgentCore browser id and region, default budgets (games, device, input, steps, seconds), pinned runtime dependencies |
+| `harness.json` | `format_version` (1), `harness_version`, the Bedrock model and inference settings, the AgentCore browser id and region, default budgets (games, device, input, steps, seconds) and the `idle_passes` stop rule, pinned runtime dependencies |
 | `prompts/observer.txt` | What the vision model is asked. Placeholders: `{{deck}}` (the known deck from `scripts/qa/deck.mjs`), `{{width}}` and `{{height}}` (viewport in CSS px). Whitespace is collapsed |
 | `bedrock-observer.mjs` | The Converse call. It extracts the JSON from the reply, scales 0..1000 coordinates to pixels, and records usage and provider replies next to each screenshot. If a reply is not valid JSON, it asks again on the same screenshot up to `observer.json_retries` times (1); each retry is counted (`vision_usage.jsonRetries`) and kept as `*.provider-retryN.json`. The Ollama path gets the same protection from Ollama's JSON mode, which Bedrock Converse doesn't offer for this model |
 | `run.mjs` | CLI entry point: builds the `qa-evaluate` config from `harness.json` and the flags, then writes `harness-run.json` (harness version and commit, model, counts, vision usage) next to the usual `report.json` / `index.html` |
@@ -44,8 +44,24 @@ AWS_PROFILE=opensearchdev QA_PYTHON=.qa-venv/bin/python node qa-harness-agentcor
 
 ## Outcomes and evidence
 The same as the Playwright evaluator (`qa/README.md`): `VALID_OBSERVED_WIN`, `WIN_CLAIM_WITH_VIOLATIONS`,
-`WIN_CLAIM_UNVERIFIED`, `INCOMPLETE` and `NOT_STARTED`. Stops include `POLICY_EXHAUSTED` (no untried legal move), the
-action budget and the wall-time budget. Compare only runs with the same `harness_version`, model and budgets.
+`WIN_CLAIM_UNVERIFIED`, `INCOMPLETE` and `NOT_STARTED`. Compare only runs with the same `harness_version`, model and
+budgets.
+
+### When a game stops (`defaults.idle_passes`, 2 since harness 1.1.0)
+- **The 2-pass rule.** A pass ends at each recycle of the deck. A successful card move resets the count. On the 2nd
+  recycle with no successful card move in between, the game stops with `POLICY_EXHAUSTED` and
+  `stopRule: "2 deck passes without a successful card move"`. This follows the rule catalog's "two unchanged recycle
+  cycles". A refused or unchanged move doesn't count as progress.
+- **Why it replaces the board-fingerprint stop here.** The Playwright loop stops when the observed board has no untried
+  legal action left. Harness 1.0.0's first AgentCore run showed a vision misread fooling that check: the model missed
+  the draft card, so a new board looked like an exhausted one. With `idle_passes` on, the loop draws or recycles again
+  instead (a new screenshot, a new reading). It stops only when nothing at all is legal, the 2-pass rule triggers, or a
+  budget runs out.
+- **The board's counters must be readable.** The rule needs the model to see the stock as empty; that's when a recycle
+  happens. If it never does, the action and time budgets stop the game (`ACTION_BUDGET` or `WALL_TIME_BUDGET`).
+- **Other stops:** `WIN_CLAIM`, the action budget and the wall-time budget. Each game row records `stopRule` and
+  `passes` (`limit`, `idlePasses`, `recycles`).
+- **Not proof of an unwinnable deal.** The game itself allows unlimited recycles (R03). Solvability stays UNKNOWN.
 
 ## Changing the harness
 Edit on `feature/main/<topic>` and merge into `main` (AGENTS.md). Bump `harness_version` whenever the observer would
