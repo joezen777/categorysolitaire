@@ -17,9 +17,9 @@
       },
       "deployedSha": "7c8fd769d53faaac57dcd3d14359977930af395b",
       "deployedAt": null,
-      "decision": "seeded",
-      "reason": "first run of the incremental board: the live site already serves this code",
-      "checkedAt": "2026-12-08T00:06:03.124Z"
+      "decision": "unchanged",
+      "reason": "tip 7c8fd76 already recorded",
+      "checkedAt": "2026-12-08T00:19:14.871Z"
     },
     "claude.cli.opus-5-5.spec": {
       "tip": "78bb4f998d42fb07c4865fc375d613a01da461d2",
@@ -44,7 +44,7 @@
       "deployedAt": null,
       "decision": "frozen",
       "reason": "pinned to 78bb4f9",
-      "checkedAt": "2026-12-08T00:06:03.124Z"
+      "checkedAt": "2026-12-08T00:19:14.871Z"
     },
     "claude.cli.opus-5-5.steering": {
       "tip": "d35402f3a954678ec205c5eb55dde49d15ec4142",
@@ -69,7 +69,7 @@
       "deployedAt": null,
       "decision": "frozen",
       "reason": "pinned to d35402f",
-      "checkedAt": "2026-12-08T00:06:03.124Z"
+      "checkedAt": "2026-12-08T00:19:14.871Z"
     },
     "claude.cli.opus-5-5.vibe": {
       "tip": "bb12a9284674922a807bf64bb5ba143f3be859de",
@@ -94,7 +94,7 @@
       "deployedAt": null,
       "decision": "frozen",
       "reason": "pinned to bb12a92",
-      "checkedAt": "2026-12-08T00:06:03.124Z"
+      "checkedAt": "2026-12-08T00:19:14.871Z"
     },
     "claude.cli.sonnet-5-5.spec": {
       "tip": "7ad76dfb54e69b90db5ef63e92fe278d90565c11",
@@ -119,7 +119,7 @@
       "deployedAt": null,
       "decision": "frozen",
       "reason": "pinned to 7ad76df",
-      "checkedAt": "2026-12-08T00:06:03.124Z"
+      "checkedAt": "2026-12-08T00:19:14.871Z"
     },
     "claude.cli.sonnet-5-5.steering": {
       "tip": "649c5f574537c32547defc16c5dcdc61b2c72283",
@@ -144,7 +144,7 @@
       "deployedAt": null,
       "decision": "frozen",
       "reason": "pinned to 649c5f5",
-      "checkedAt": "2026-12-08T00:06:03.124Z"
+      "checkedAt": "2026-12-08T00:19:14.871Z"
     },
     "claude.cli.sonnet-5-5.vibe": {
       "tip": "f3176514dd0df6e5ee36ae319df8e359f15aa5c1",
@@ -167,7 +167,7 @@
       "deployedAt": null,
       "decision": "frozen",
       "reason": "pinned to f317651",
-      "checkedAt": "2026-12-08T00:06:03.124Z"
+      "checkedAt": "2026-12-08T00:19:14.871Z"
     },
     "claude.vibe": {
       "tip": "db459955483d03d34d2b180e9e6988a3e9c4ba43",
@@ -186,9 +186,9 @@
       },
       "deployedSha": "db459955483d03d34d2b180e9e6988a3e9c4ba43",
       "deployedAt": null,
-      "decision": "seeded",
-      "reason": "first run of the incremental board: the live site already serves this code",
-      "checkedAt": "2026-12-08T00:06:03.124Z"
+      "decision": "unchanged",
+      "reason": "tip db45995 already recorded",
+      "checkedAt": "2026-12-08T00:19:14.871Z"
     },
     "codex.vibe": {
       "tip": "0366dc4a5015f260689be6cafcf9f2ae12ccdc72",
@@ -207,9 +207,9 @@
       },
       "deployedSha": "0366dc4a5015f260689be6cafcf9f2ae12ccdc72",
       "deployedAt": null,
-      "decision": "seeded",
-      "reason": "first run of the incremental board: the live site already serves this code",
-      "checkedAt": "2026-12-08T00:06:03.124Z"
+      "decision": "unchanged",
+      "reason": "tip 0366dc4 already recorded",
+      "checkedAt": "2026-12-08T00:19:14.871Z"
     },
     "develop.kiro.vibe": {
       "tip": "91d8f5a7a43449eeb0ea9271c02d0f1f5817e0f4",
@@ -228,9 +228,9 @@
       },
       "deployedSha": "91d8f5a7a43449eeb0ea9271c02d0f1f5817e0f4",
       "deployedAt": null,
-      "decision": "seeded",
-      "reason": "first run of the incremental board: the live site already serves this code",
-      "checkedAt": "2026-12-08T00:06:03.124Z"
+      "decision": "unchanged",
+      "reason": "tip 91d8f5a already recorded",
+      "checkedAt": "2026-12-08T00:19:14.871Z"
     },
     "gemini.antigravity.vibe": {
       "tip": "627c365297fd691cef3281fb6ec9e86b04bb58b7",
@@ -249,9 +249,9 @@
       },
       "deployedSha": "627c365297fd691cef3281fb6ec9e86b04bb58b7",
       "deployedAt": null,
-      "decision": "seeded",
-      "reason": "first run of the incremental board: the live site already serves this code",
-      "checkedAt": "2026-12-08T00:06:03.124Z"
+      "decision": "unchanged",
+      "reason": "tip 627c365 already recorded",
+      "checkedAt": "2026-12-08T00:19:14.871Z"
     },
     "kirocrew.auto.spec": {
       "tip": "1fb4353a05157eb1916545aa594ee9437884f7ff",
@@ -275,7 +275,7 @@
       "deployedAt": null,
       "decision": "frozen",
       "reason": "pinned to 1fb4353",
-      "checkedAt": "2026-12-08T00:06:03.124Z"
+      "checkedAt": "2026-12-08T00:19:14.871Z"
     }
   },
   "tags": {
@@ -1025,5 +1025,5 @@
       }
     }
   },
-  "updatedAt": "2026-12-08T00:06:03.124Z"
+  "updatedAt": "2026-12-08T00:19:14.871Z"
 }
