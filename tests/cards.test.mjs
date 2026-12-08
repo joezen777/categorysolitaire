@@ -216,6 +216,23 @@ describe('card board: orientation picks the side on every device', () => {
     for (const text of ['white-space:nowrap', 'function fit(', 'data-fit', 'max-content', 'MIN_FONT', 'ResizeObserver']) expect(html).toContain(text);
     expect(html).toContain('Portrait shows the front; landscape shows the back');
   });
+  it('renders the front and the back as two distinct blocks (never one card that is reshaped)', () => {
+    const [app] = loadApps();
+    const html = renderBoard([{ ...app, rows: [], shots: {}, process: null }]);
+    expect(html).toContain('<div class="side side-front">');
+    expect(html).toContain('<div class="side side-back">');
+    // no morphing inner box, no 3D half-turn used to decide the side
+    expect(html).not.toContain('tcard-inner');
+    expect(html).not.toContain('rotateY(180deg)');
+    // CSS chooses the visible block; manual overrides are data-side attributes that beat the orientation default
+    expect(html).toContain('.tcard .side-front{display:none');
+    expect(html).toContain('.tcard[data-side="back"] .side-back{display:block}');
+    expect(html).toContain('.tcard[data-side="front"] .side-front{display:block}');
+    // the front keeps the original portrait card shape in every orientation
+    expect(html).toContain('.side-front{aspect-ratio:5/7}');
+    // narrow record table
+    expect(html).toContain('font-stretch:condensed');
+  });
 });
 
 describe('QA watcher: tags', () => {
