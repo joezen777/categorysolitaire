@@ -14,12 +14,12 @@ import {deviceProfile} from './qa/devices.mjs';
 const MODULE_HASHES=Object.fromEntries(['deck.mjs','oracle.mjs','observer.mjs','browser.mjs','devices.mjs','passes.mjs'].map(f=>[f,createHash('sha256').update(readFileSync(new URL(`./qa/${f}`,import.meta.url))).digest('hex')]));
 
 export function parseArgs(args){
-  const c={idlePasses:0,backend:'local',observer:'vision',model:'qwen3.6:latest',visionUrl:'http://localhost:11434',inferenceMs:120000,awsProfile:'opensearchprod',region:'us-east-1',browserId:'aws.browser.v1',profileSlot:0,settleMs:600,maxSteps:1500,maxSeconds:1200,games:10,probe:false,output:`qa-results/${new Date().toISOString().replace(/[:.]/g,'-')}`};
-  const keys={'idle-passes':'idlePasses','profile-slot':'profileSlot','settle-ms':'settleMs','url':'url','output':'output','backend':'backend','observer':'observer','model':'model','vision-url':'visionUrl','python':'python','aws-profile':'awsProfile','region':'region','browser-id':'browserId','max-steps':'maxSteps','max-seconds':'maxSeconds','games':'games','inference-ms':'inferenceMs','device':'device','input':'input'};
-  for(let i=0;i<args.length;i++){const k=args[i].replace(/^--/,'');if(['probe','headed','video','validate-only','calibration'].includes(k)){c[k.replace('-only','Only')]=true;continue;}if(!keys[k]||!args[i+1])throw new Error(`Unknown/missing option ${args[i]}`);const key=keys[k],v=args[++i];c[key]=typeof c[key]==='number'?Number(v):v;}
+  const c={idlePasses:0,idleActions:0,backend:'local',observer:'vision',model:'qwen3.6:latest',visionUrl:'http://localhost:11434',inferenceMs:120000,awsProfile:'opensearchprod',region:'us-east-1',browserId:'aws.browser.v1',profileSlot:0,settleMs:600,maxSteps:1500,maxSeconds:1200,games:10,probe:false,output:`qa-results/${new Date().toISOString().replace(/[:.]/g,'-')}`};
+  const keys={'idle-passes':'idlePasses','idle-actions':'idleActions','profile-slot':'profileSlot','settle-ms':'settleMs','url':'url','output':'output','backend':'backend','observer':'observer','model':'model','vision-url':'visionUrl','python':'python','aws-profile':'awsProfile','region':'region','browser-id':'browserId','max-steps':'maxSteps','max-seconds':'maxSeconds','games':'games','inference-ms':'inferenceMs','device':'device','input':'input'};
+  for(let i=0;i<args.length;i++){const k=args[i].replace(/^--/,'');if(['probe','headed','video','validate-only','calibration','suspect-only'].includes(k)){c[k.replace('-only','Only')]=true;continue;}if(!keys[k]||!args[i+1])throw new Error(`Unknown/missing option ${args[i]}`);const key=keys[k],v=args[++i];c[key]=typeof c[key]==='number'?Number(v):v;}
   if(!c.url||!['http:','https:'].includes(new URL(c.url).protocol))throw new Error('--url must be an HTTP(S) game URL');
   if(!['local','agentcore'].includes(c.backend)||!['vision','dom'].includes(c.observer))throw new Error('Unsupported backend/observer');
-  if(!Number.isInteger(c.idlePasses)||c.idlePasses<0)throw new Error('idlePasses must be a non-negative integer');
+  for(const k of ['idlePasses','idleActions'])if(!Number.isInteger(c[k])||c[k]<0)throw new Error(`${k} must be a non-negative integer`);
   for(const k of ['maxSteps','maxSeconds','games','inferenceMs','settleMs'])if(!Number.isInteger(c[k])||c[k]<1)throw new Error(`${k} must be a positive integer`);
   if(!Number.isInteger(c.profileSlot)||c.profileSlot<0||c.profileSlot>10||c.profileSlot&&c.games!==1)throw new Error('--profile-slot requires one game and a slot from 1 to 10');
   if(c.games>10)throw new Error('Use separate batches for more than ten slots');
@@ -54,7 +54,7 @@ export async function run(config,deps={}){
   await report(config,rows);
   for(let i=0;i<config.games;i++){
     const id=`${config.probe?'probe':'game'}-${String(i+1).padStart(2,'0')}`,dir=join(config.output,id),profile=profileFor(config,i);await mkdir(dir,{recursive:true});
-    const row={id,profile,actions:0,started:false,outcome:'NOT_STARTED',stop:'STARTUP',trace:join(dir,'events.jsonl'),solvability:'UNKNOWN'},ledger=new Ledger(),begin=Date.now();let session,o;
+    const row={id,profile,actions:0,started:false,outcome:'NOT_STARTED',stop:'STARTUP',trace:join(dir,'events.jsonl'),solvability:'UNKNOWN'},ledger=new Ledger({suspectOnly:config.suspectOnly}),begin=Date.now();let session,o;
     const event=async e=>appendFile(row.trace,JSON.stringify({at:new Date().toISOString(),elapsedMs:Date.now()-begin,...e})+'\n');
     try{
       session=await openBrowser(config,profile,dir);await session.page.goto(config.url,{waitUntil:'domcontentloaded'});await session.page.waitForTimeout(1000);
@@ -63,7 +63,7 @@ export async function run(config,deps={}){
       o=await get(0);row.opening=row.final;
       if(!o.boardVisible&&o.controls.find(c=>c.name==='start')){await perform(session.page,o,{kind:'control',...o.controls.find(c=>c.name==='start')},profile);await session.page.waitForTimeout(config.settleMs??600);o=await get('start');}
       ledger.observeInitial(o);row.started=o.boardVisible;if(row.started)row.outcome='INCOMPLETE';await event({type:'initial',observation:o});
-      const triedByState=new Map(),retried=new Set(),passes=new PassGuard(config.probe?0:config.idlePasses);
+      const triedByState=new Map(),retried=new Set(),passes=new PassGuard(config.probe?0:config.idlePasses,config.probe?0:config.idleActions);
       row.stop=o.boardVisible?'ACTION_BUDGET':'BOARD_NOT_RECOGNIZED';
       for(let step=0;o.boardVisible&&!o.winClaim&&step<config.maxSteps;step++){
         if(Date.now()-begin>=config.maxSeconds*1000){row.stop='WALL_TIME_BUDGET';break;}
@@ -77,7 +77,7 @@ export async function run(config,deps={}){
         let verdict;if(stateKey(o)!==stateKey(settled)||o.winClaim!==settled.winClaim){ledger.gaps++;verdict={effect:'UNKNOWN',reason:'UNSETTLED'};}else verdict=ledger.verify(before,a,settled,delivery);
         if(verdict.effect==='UNCHANGED'&&a.status==='LEGAL'&&delivery.confirmed&&!retried.has(key+actionKey(a))){retried.add(key+actionKey(a));tried.delete(actionKey(a));}
         o=settled;await event({type:'action',action:a,delivery,verdict,before,after:o,evidence:{before:pre,during,after:row.final}});
-        const passStop=passes.record(a,verdict);if(passes.enabled)row.passes=passes.json();
+        const passStop=passes.record(a,verdict,before);if(passes.enabled)row.passes=passes.json();
         row.ledger=ledger.json();row.seconds=(Date.now()-begin)/1000;await atomic(join(dir,'checkpoint.json'),row);
         if(passStop){row.stop='POLICY_EXHAUSTED';row.stopRule=passStop;break;}
         if(config.probe&&verdict.effect==='ACCEPTED'){row.stop='PROBE_CHANGED_STATE';break;}

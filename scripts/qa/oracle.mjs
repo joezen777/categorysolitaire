@@ -73,7 +73,8 @@ export function chooseAction(o,tried=new Set(),negative=false){
   options.sort((a,b)=>priority(b)-priority(a));return options[0]||null;
 }
 export class Ledger{
-  constructor(){this.deposits={};this.completed=new Set();this.findings=[];this.coverage=Object.fromEntries(RULE_IDS.map(id=>[id,{pass:0,fail:0,unknown:0}]));this.gaps=0;this.started=false;this.drawHistory=[];this.recycleExpected=null;this.rejections=new Map();}
+  // opts.suspectOnly: every finding is 'suspected' (the observation is a model's reading, not verified evidence).
+  constructor(opts={}){this.suspectOnly=Boolean(opts.suspectOnly);this.deposits={};this.completed=new Set();this.findings=[];this.coverage=Object.fromEntries(RULE_IDS.map(id=>[id,{pass:0,fail:0,unknown:0}]));this.gaps=0;this.started=false;this.drawHistory=[];this.recycleExpected=null;this.rejections=new Map();}
   observeInitial(o){this.started=o.boardVisible&&o.score===0&&o.foundations.every(f=>f.empty===true);if(!this.started)this.gaps++;if(o.warnings.includes('Unrecognized card identity'))this.gaps++;this.audit(o);
     const known=o.columns.every(c=>c.hidden!==null)&&o.stock.count!==null&&o.waste.empty!==null;
     if(known){if(o.columns.some((c,i)=>c.hidden!==i+3||c.cards.length!==1)||o.stock.count!==56||!o.waste.empty||!o.foundations.every(f=>f.empty===true)||o.score!==0)this.finding('R01','incorrect_deal','Opening layout/counts differ from 4/5/6/7/8 tableau, 56 stock, empty waste/foundations and zero score',true);else this.coverage.R01.pass++;}else this.coverage.R01.unknown++;
@@ -90,7 +91,7 @@ export class Ledger{
       if(total!==86)this.finding('R22','card_conservation',`Observable live plus independently completed inventory is ${total}; expected 86`,true);else this.coverage.R22.pass++;
     }else this.coverage.R22.unknown++;
   }
-  finding(ruleId,type,message,confirmed=false){const f={ruleId,type,message,status:confirmed?'confirmed':'suspected'};this.findings.push(f);if(confirmed)this.coverage[ruleId].fail++;return f;}
+  finding(ruleId,type,message,confirmed=false){if(this.suspectOnly&&confirmed){confirmed=false;message+=' (vision-only evidence; suspected until checked)';}const f={ruleId,type,message,status:confirmed?'confirmed':'suspected'};this.findings.push(f);if(confirmed)this.coverage[ruleId].fail++;return f;}
   verify(before,a,after,delivery={}){
     const findingStart=this.findings.length;
     if(after.warnings.includes('Unrecognized card identity'))this.gaps++;
@@ -162,6 +163,7 @@ export class Ledger{
     if(!o?.boardVisible&&!o?.winClaim)return this.started?'INCOMPLETE':'NOT_STARTED';
     if(!o.winClaim)return 'INCOMPLETE';
     if(this.findings.some(x=>x.status==='confirmed'))return 'WIN_CLAIM_WITH_VIOLATIONS';
+    if(this.suspectOnly&&this.findings.length)return 'WIN_CLAIM_UNVERIFIED'; // suspected findings block a validated win
     const empty=o.stock.empty===true&&o.waste.empty===true&&o.columns.every(c=>c.empty===true)&&o.foundations.every(f=>f.empty===true);
     if(this.started&&!this.gaps&&this.completed.size===CATEGORIES.length&&empty&&o.score===CATEGORIES.length*100)return 'VALID_OBSERVED_WIN';
     return 'WIN_CLAIM_UNVERIFIED';

@@ -27,7 +27,7 @@ describe('qa-harness-agentcore-browser manifest', () => {
   it('defaults build a valid qa-evaluate config for the AgentCore backend', () => {
     const c=buildConfig(['--url','https://example.com/','--output',join(tmpdir(),'x')],harness,{});
     expect(c).toMatchObject({backend:'agentcore',observer:'vision',device:'iphone-15-pro',input:'tap',games:1,
-      maxSteps:300,maxSeconds:5400,region:'us-east-1',browserId:'aws.browser.v1',model:'qwen.qwen3-vl-235b-a22b',idlePasses:2});
+      maxSteps:300,maxSeconds:5400,region:'us-east-1',browserId:'aws.browser.v1',model:'us.meta.llama4-maverick-17b-instruct-v1:0',idlePasses:2,idleActions:100,suspectOnly:true});
     expect(c.awsProfile).toBeUndefined();
     expect(buildConfig(['--url','https://example.com/','--games','2','--model','m'],harness,{AWS_PROFILE:'p'})).toMatchObject({games:2,model:'m',awsProfile:'p'});
     expect(()=>buildConfig(['--url','https://example.com/','--bogus','1'],harness,{})).toThrow(/Unknown/);
@@ -72,7 +72,9 @@ describe('Bedrock observer', () => {
     const dir=mkdtempSync(join(tmpdir(),'agentcore-obs-'));
     const o=await obs.observeImage(Buffer.from('png'),{model:'',inferenceMs:1000},profile,join(dir,'0000.png'));
     const input=sent[0].cmd.input;
-    expect(input.modelId).toBe('qwen.qwen3-vl-235b-a22b');
+    expect(input.modelId).toBe('us.meta.llama4-maverick-17b-instruct-v1:0');
+    expect(input.messages[0].content[1].text).toMatch(/plain integer from 0 to 1000; never write an expression/);
+    expect(input.messages[0].content[1].text).toMatch(/set hidden to null instead of guessing/);
     expect(input.messages[0].content[0].image.format).toBe('png');
     expect(input.messages[0].content[1].text).toContain('393x852');
     expect(input.inferenceConfig).toEqual({maxTokens:4500,temperature:0});

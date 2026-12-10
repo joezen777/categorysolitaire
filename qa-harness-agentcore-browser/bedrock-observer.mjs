@@ -18,9 +18,14 @@ export function loadHarness(dir=HARNESS_DIR){
   if(manifest.variant!=='agentcore-browser')throw new Error(`harness variant ${manifest.variant}, expected agentcore-browser`);
   if(!SUPPORTED_FORMATS.includes(manifest.format_version))throw new Error(`harness format_version ${manifest.format_version} not supported`);
   const prompt=readFileSync(join(dir,manifest.observer.prompt),'utf8');
+  // Optional variant-only lines appended after the shared prompt (kept separate so prompts/observer.txt stays
+  // word for word the Playwright observer prompt).
+  const addendum=manifest.observer.prompt_addendum?readFileSync(join(dir,manifest.observer.prompt_addendum),'utf8'):'';
+  if(PLACEHOLDER.test(addendum))throw new Error('observer prompt addendum must not contain placeholders');
+  PLACEHOLDER.lastIndex=0;
   const used=[...new Set([...prompt.matchAll(PLACEHOLDER)].map(m=>m[1]))].sort();
   if(used.join()!==[...PROMPT_SLOTS].sort().join())throw new Error(`observer prompt placeholders ${used}, expected ${PROMPT_SLOTS}`);
-  return {manifest,prompt,dir};
+  return {manifest,prompt,addendum,dir};
 }
 
 // Fill {{name}} placeholders and collapse whitespace (prompt files are wrapped for review).
@@ -75,7 +80,8 @@ export function makeObserver({harness,client,Command}){
     return text;
   }
   async function observeImage(image,config,profile,path){
-    const prompt=fill(harness.prompt,{deck:JSON.stringify(DECK),width:profile.width,height:profile.height});
+    const prompt=[fill(harness.prompt,{deck:JSON.stringify(DECK),width:profile.width,height:profile.height}),
+      fill(harness.addendum||'',{})].filter(Boolean).join(' ');
     // Unparseable JSON is a transcription slip, not a board reading. First the one known repair (dropped point
     // bracket, counted as jsonRepairs); if still invalid, a corrective re-ask (up to observer.json_retries): the
     // model sees its own reply and the parse error. Re-sending the identical prompt at temperature 0 repeats the

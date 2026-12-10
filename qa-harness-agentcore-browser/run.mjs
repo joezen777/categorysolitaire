@@ -24,7 +24,7 @@ export function buildConfig(argv,harness,env=process.env){
     '--region',m.browser.region,'--browser-id',m.browser.browser_id,'--games',String(opts.games??d.games),
     '--max-steps',String(opts['max-steps']??d.max_steps),'--max-seconds',String(opts['max-seconds']??d.max_seconds),
     '--inference-ms',String(m.observer.inference_ms),'--settle-ms',String(d.settle_ms),
-    '--device',opts.device||d.device,'--input',opts.input||d.input,'--idle-passes',String(d.idle_passes??0)]);
+    '--device',opts.device||d.device,'--input',opts.input||d.input,'--idle-passes',String(d.idle_passes??0),'--idle-actions',String(d.idle_actions??0),...(d.suspect_only?['--suspect-only']:[])]);
   config.awsProfile=env.AWS_PROFILE||undefined; // undefined: the bridge inherits the default credential chain
   config.python=env.QA_PYTHON||'python3';
   config.observerLabel=`bedrock ${config.model}, harness agentcore-browser ${m.harness_version}`;

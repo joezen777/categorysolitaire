@@ -47,7 +47,23 @@ The same as the Playwright evaluator (`qa/README.md`): `VALID_OBSERVED_WIN`, `WI
 `WIN_CLAIM_UNVERIFIED`, `INCOMPLETE` and `NOT_STARTED`. Compare only runs with the same `harness_version`, model and
 budgets.
 
-### When a game stops (`defaults.idle_passes`, 2 since harness 1.1.0)
+### Harness 1.4.0 changes
+- **Observer model:** `us.meta.llama4-maverick-17b-instruct-v1:0`, a Bedrock cross-region inference profile.
+  - On the same screenshot it read the board in about 2.6 s, against 18–24 s for Qwen3-VL, and scored 11–12 of 17
+    checks against 10 for Qwen3-VL.
+  - It was also the only fast model that saw the draft card. Qwen3-VL, Nova Lite/Pro/2 Lite, Pixtral Large and
+    Gemma 3 27B were benchmarked too.
+- **`prompts/observer-addendum.txt`:** lines appended after the shared prompt, so `prompts/observer.txt` stays word for
+  word the Playwright prompt. They cover three things:
+  - Coordinates must be plain integers. Maverick sometimes wrote `1000 / 393 * 83`.
+  - Face-down counts are null unless exact. Every model miscounted the stacked edges.
+  - A title card's "N items" caption is not a foundation count. It caused most of the false R13 findings.
+- **`defaults.suspect_only` (`--suspect-only`):** every rule finding is reported as *suspected*. The two settle reads
+  come from the same model on nearly the same image, so their agreement doesn't verify a finding. A win with any
+  finding stays `WIN_CLAIM_UNVERIFIED`.
+- **`defaults.idle_actions` 100 (`--idle-actions`):** see below.
+
+### When a game stops (`defaults.idle_passes`, 2 since harness 1.1.0; `defaults.idle_actions`, 100 since 1.4.0)
 - **The 2-pass rule.** A pass ends at each recycle of the deck. A successful card move resets the count. On the 2nd
   recycle with no successful card move in between, the game stops with `POLICY_EXHAUSTED` and
   `stopRule: "2 deck passes without a successful card move"`. This follows the rule catalog's "two unchanged recycle
@@ -63,6 +79,11 @@ budgets.
   because it needs two Qwen3-VL board reads. One pass is at least 56 draws plus the moves, so harness 1.2.0's 1500 s
   never completed a pass. The AgentCore Browser session is sized to the budget plus 5 minutes (it was a fixed 30
   minutes, which closed the browser mid-game).
+- **The progress rule (`idle_actions` 100, since 1.4.0).** The game also stops with `POLICY_EXHAUSTED` after 100 actions
+  without *progress*: an accepted move to a foundation, out of the waste, or one that takes a column's last face-up
+  cards (a reveal). Draws and tableau shuffles don't count. Harness 1.3.0 showed why it's needed: 143 actions in 90
+  minutes, mostly unconfirmed tableau moves on boards that looked new because of noisy reads, only 48 draws, and no
+  recycle, so the 2-pass rule never fired.
 - **Other stops:** `WIN_CLAIM`, the action budget and the wall-time budget. Each game row records `stopRule` and
   `passes` (`limit`, `idlePasses`, `recycles`).
 - **Not proof of an unwinnable deal.** The game itself allows unlimited recycles (R03). Solvability stays UNKNOWN.
