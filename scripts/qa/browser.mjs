@@ -8,6 +8,9 @@ import {chromium} from 'playwright';
 
 const bounded=(promise,ms,label)=>Promise.race([promise,new Promise((_,reject)=>{const timer=setTimeout(()=>reject(new Error(`${label} timeout`)),ms);timer.unref();})]);
 
+// AgentCore Browser session TTL: at least 30 min (the old fixed value), long enough for the game's wall-time
+// budget plus 5 min for startup/cleanup, at most the service maximum of 8 h.
+export const agentcoreSessionSeconds=config=>Math.min(28800,Math.max(1800,(Number(config.maxSeconds)||0)+300));
 export async function openBrowser(config,profile,dir){
   let browser,context,bridge;const errors=[];
   const close=async()=>{
@@ -29,7 +32,7 @@ export async function openBrowser(config,profile,dir){
       let stderr='';bridge.stderr.on('data',chunk=>{stderr=(stderr+chunk).slice(-3000);});
       const lines=createInterface({input:bridge.stdout});
       const ready=new Promise((resolve,reject)=>{bridge.once('error',reject);bridge.once('exit',code=>reject(new Error(`AgentCore bridge exited ${code}: ${stderr}`)));lines.once('line',line=>{try{const data=JSON.parse(line);if(data.error)reject(new Error(data.error));else resolve(data);}catch(e){reject(e);}});});
-      bridge.stdin.write(JSON.stringify({region:config.region,browserId:config.browserId,name:`qa-${randomUUID()}`,clientToken:randomUUID(),timeout:1800,viewport:{width:profile.width,height:profile.height},record:join(dir,'agentcore-session.json')})+'\n');
+      bridge.stdin.write(JSON.stringify({region:config.region,browserId:config.browserId,name:`qa-${randomUUID()}`,clientToken:randomUUID(),timeout:agentcoreSessionSeconds(config),viewport:{width:profile.width,height:profile.height},record:join(dir,'agentcore-session.json')})+'\n');
       const connection=await Promise.race([ready,new Promise((_,reject)=>setTimeout(()=>reject(new Error('AgentCore startup timeout')),60000).unref())]);
       browser=await chromium.connectOverCDP(connection.url,{headers:connection.headers,timeout:30000});
       context=await browser.newContext({viewport:{width:profile.width,height:profile.height},deviceScaleFactor:1,hasTouch:profile.mobile,isMobile:profile.mobile});

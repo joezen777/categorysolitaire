@@ -1,11 +1,12 @@
 # QA harness variant: Amazon Nova Act
 
-This repo has two QA harness variants. They are independent, and their results are never mixed:
+This repo has three QA harness variants. They are independent, and their results are never mixed:
 
 | Variant | Where | Player | Runs on |
 |---|---|---|---|
 | Playwright evaluator | `qa/`, `scripts/qa-*.mjs` | scripted Playwright + Ollama vision or DOM observer | this repo's workflows / a local machine |
 | **Nova Act** | `qa-harness-nova-act/` (this folder) | Amazon Nova Act browser agent | the Kiro Crew instance (kirazygamecreator repo) |
+| AgentCore Browser | `qa-harness-agentcore-browser/` | Playwright evaluator loop + oracle, Bedrock vision observer, AgentCore Browser | Amazon Bedrock AgentCore Runtime (kirazygamecreator repo) |
 
 This folder holds only the **game-specific part** of the Nova Act variant: what the agent is told, the reply shapes,
 the evidence patterns, the device and budgets, and the report format. The runner that executes it is

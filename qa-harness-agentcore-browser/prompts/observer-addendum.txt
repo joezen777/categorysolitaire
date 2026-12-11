@@ -1,0 +1,4 @@
+Every point coordinate is a plain integer from 0 to 1000; never write an expression or arithmetic.
+If you cannot count a column's stacked face-down card edges exactly, set hidden to null instead of guessing.
+The "N items" caption on a title card is the category size, not the foundation count; count only item cards
+actually stacked on a foundation (use the x/y counter when one is visible).

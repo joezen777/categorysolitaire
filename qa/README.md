@@ -2,7 +2,7 @@
 
 Implemented exploratory harness. Accepts any HTTP(S) game URL without importing its code or reading hidden game state. The existing `qa:agent` remains a separate exploratory learning agent. This evaluator does not learn between runs.
 
-This is the **Playwright variant** of the QA harness. A separate **Nova Act variant** (an Amazon Nova Act browser agent, run from the Kiro Crew instance) keeps its rules, prompts and report format in [`qa-harness-nova-act/`](../qa-harness-nova-act/README.md). Never compare results across the two variants as equivalent.
+This is the **Playwright variant** of the QA harness. A separate **Nova Act variant** (an Amazon Nova Act browser agent, run from the Kiro Crew instance) keeps its rules, prompts and report format in [`qa-harness-nova-act/`](../qa-harness-nova-act/README.md). An **AgentCore Browser variant** ([`qa-harness-agentcore-browser/`](../qa-harness-agentcore-browser/README.md)) runs this same loop and oracle in Amazon Bedrock AgentCore Runtime, with AgentCore Browser and a Bedrock vision model as the observer. Never compare results across variants as equivalent.
 
 ## Install and run
 
@@ -21,6 +21,8 @@ npm run qa:test
 
 Default: ten fresh contexts, desktop drag ×3, desktop tap ×2, phone tap ×3, true phone touch drag ×2. Desktop 1440×900; phone 390×844. Each slot uses up to 1500 actions, 1600 vision calls, or 1200 seconds including startup. Each inference has a 120-second timeout capped by remaining slot time. Browser operations/cleanup can exceed the slot budget by their bounded operation timeouts. `--games 1` is a supplemental smoke run, not a ten-game experiment. All slots continue after failures or wins. Reports initially reserve every slot as NOT_STARTED/PENDING; a process killed mid-run leaves those explicit pending rows.
 
+Optional `--idle-passes N` (default 0, off) adds a counted stop: `POLICY_EXHAUSTED` after N deck recycles without a successful card move (`scripts/qa/passes.mjs`). While it is on, an exhausted per-state tried set falls back to a draw or recycle instead of stopping. Optional `--idle-actions N` (default 0, off) stops after N actions without progress (an accepted foundation, waste or reveal move). Optional `--suspect-only` reports every rule finding as suspected (for model-read observations). The AgentCore Browser variant uses `--idle-passes 2 --idle-actions 100 --suspect-only`. With the defaults, this harness behaves exactly as before.
+
 The vision adapter calls Ollama `/api/chat` and stores raw provider replies alongside screenshots. `--vision-url`, `--model`, and `--inference-ms` configure it. No heuristic fallback occurs on provider failure. The DOM adapter uses only rendered text and card-sized rectangles; it cannot recognize every layout, canvas, overlapping card, or empty pile. Both modes preserve missing information as unknown. Compare branches using the **same observer, model, budgets, modalities, evaluator revision and rule manifest**. Never mix results from these two observation modes as equivalent.
 
 ## AWS AgentCore Browser
@@ -35,7 +37,7 @@ npm run qa:evaluate -- --url https://claude-vibe-solitaire.cardbrdbx.com/ \
   --max-seconds 90 --output qa-results/aws-smoke
 ```
 
-Requires AWS permission to start/list/stop AgentCore Browser sessions and connect to their automation stream. The pinned Python SDK signs the CDP stream; credentials/signed headers are never saved in evidence. The local Node process handles observation and planning, so Ollama runs on the evaluator machine even when the browser runs in AWS. Each session has a 30-minute service TTL and an explicit stop in cleanup. `agentcore-session.json` records the ID and cleanup status. An unsuccessful cleanup is displayed in the report and requires reconciliation using that receipt. No cloud resources other than temporary browser sessions are provisioned. AWS usage incurs normal service charges. The SDK bridge relies on pinned private identifier/session fields; retest before upgrading it.
+Requires AWS permission to start/list/stop AgentCore Browser sessions and connect to their automation stream. The pinned Python SDK signs the CDP stream; credentials/signed headers are never saved in evidence. The local Node process handles observation and planning, so Ollama runs on the evaluator machine even when the browser runs in AWS. Each session's service TTL is `max(30 min, --max-seconds + 5 min)`, at most 8 h and an explicit stop in cleanup. `agentcore-session.json` records the ID and cleanup status. An unsuccessful cleanup is displayed in the report and requires reconciliation using that receipt. No cloud resources other than temporary browser sessions are provisioned. AWS usage incurs normal service charges. The SDK bridge relies on pinned private identifier/session fields; retest before upgrading it.
 
 ## Evidence and reports
 
